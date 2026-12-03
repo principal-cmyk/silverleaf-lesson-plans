@@ -13,6 +13,23 @@ real services for preview/production.
 
 ---
 
+## Current production setup (since 2026-12-03)
+
+The live site, `https://lessons.silverleaflessons.com`, runs on **Vercel** with
+**Neon Postgres** and **Vercel Blob** (project `silverleaf-lesson-plans`). DNS
+stays on Cloudflare: the `lessons` record is a CNAME to Vercel, proxy off
+("DNS only"). In addition to the variables in section 3, production sets
+`SITE_ACCESS_CODE`, `PUBLIC_APP_URL`, `ALLOW_DEMO_AUTH`, `SMTP_USER`,
+`SMTP_PASSWORD` and `MAIL_FROM`.
+
+It previously ran on a Mac (`next start` + a Cloudflare tunnel, via launch
+agents `tz.co.silverleaf.lessonplans` and `tz.co.silverleaf.tunnel`). Those
+agents are now disabled and nothing on the Mac serves the site. The Mac's
+`.pglite/` is a stale copy from the day of the move; production data lives in
+Neon.
+
+---
+
 ## Local development
 
 ```bash
