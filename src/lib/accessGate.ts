@@ -20,6 +20,15 @@ export function isTunnelRequest(headers: Headers): boolean {
   return headers.has("cf-connecting-ip");
 }
 
+/**
+ * Share links are meant for people without the access code: the page
+ * (`/share/<token>`, optionally locale-prefixed) and its `/api/share/` files.
+ * The unguessable token is their credential.
+ */
+export function isPublicSharePath(pathname: string): boolean {
+  return /^(\/(en|sw))?\/share\/[^/]/.test(pathname) || pathname.startsWith("/api/share/");
+}
+
 /** Constant-time string compare. */
 export function safeEqual(a: string, b: string): boolean {
   const ab = encoder.encode(a);

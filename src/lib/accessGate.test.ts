@@ -23,7 +23,7 @@ describe("accessGate", () => {
   });
 });
 
-import { gatePageHtml, safeNext } from "./accessGate";
+import { gatePageHtml, isPublicSharePath, safeNext } from "./accessGate";
 
 describe("safeNext", () => {
   it("keeps same-site paths and rejects anything else", () => {
@@ -36,5 +36,18 @@ describe("safeNext", () => {
 
   it("escapes the destination in the form", () => {
     expect(gatePageHtml(false, '/a"><script>')).not.toContain("<script>");
+  });
+});
+
+describe("isPublicSharePath", () => {
+  it("exempts share pages and share API files", () => {
+    for (const p of ["/share/abc", "/en/share/abc", "/sw/share/abc/slug", "/api/share/abc/slides/1"]) {
+      expect(isPublicSharePath(p)).toBe(true);
+    }
+  });
+  it("keeps everything else gated", () => {
+    for (const p of ["/", "/en", "/en/admin/plans/share", "/share", "/share/", "/sharex/abc", "/api/ai/x", "/api/sharing"]) {
+      expect(isPublicSharePath(p)).toBe(false);
+    }
   });
 });

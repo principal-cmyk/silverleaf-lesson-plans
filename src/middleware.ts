@@ -6,6 +6,7 @@ import {
   ACCESS_PATH,
   accessToken,
   gatePageHtml,
+  isPublicSharePath,
   isTunnelRequest,
   safeEqual,
   safeNext,
@@ -32,7 +33,7 @@ export default async function middleware(request: NextRequest) {
   const code = process.env["SITE_ACCESS_CODE"]?.trim();
   const secret = process.env["SESSION_SECRET"] ?? "";
 
-  if (code && isTunnelRequest(request.headers)) {
+  if (code && isTunnelRequest(request.headers) && !isPublicSharePath(request.nextUrl.pathname)) {
     // Fail closed: a gate configured without a signing secret serves nothing.
     if (!secret) return new NextResponse("Service unavailable", { status: 503 });
     const expected = await accessToken(code, secret);
