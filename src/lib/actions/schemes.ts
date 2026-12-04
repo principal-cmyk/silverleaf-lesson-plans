@@ -33,7 +33,6 @@ import {
   type ParsedSow,
   type ParsedSowRow,
 } from "@/lib/sow/parse";
-import { parseSowPdf, pdfPlainText } from "@/lib/sow/pdf";
 import {
   isEmptyHeaderContext,
   type SchemeHeaderContext,
@@ -266,7 +265,7 @@ async function parseUpload(
         parsed = await parseSowDocx(buf!);
         break;
       case "pdf":
-        parsed = await parseSowPdf(buf!);
+        parsed = await (await import("@/lib/sow/pdf")).parseSowPdf(buf!);
         break;
       case "csv":
         parsed = parseSowCsv(input.text!);
@@ -284,7 +283,7 @@ async function parseUpload(
         text = await docxPlainText(buf!);
         break;
       case "pdf":
-        text = await pdfPlainText(buf!);
+        text = await (await import("@/lib/sow/pdf")).pdfPlainText(buf!);
         break;
       default:
         text = input.text!;
@@ -315,7 +314,13 @@ async function parseUpload(
         cause: err,
       });
     }
-    return actionFailure("invalid-input", { cause: err });
+    // Admin-only action: show the real reason so a deployment-specific failure
+    // (missing library, model error) is diagnosable instead of a generic message.
+    console.error("[parseUpload] failed", err);
+    return actionFailure("invalid-input", {
+      message: `Could not read this file: ${err instanceof Error ? err.message : String(err)}`,
+      cause: err,
+    });
   }
 }
 
