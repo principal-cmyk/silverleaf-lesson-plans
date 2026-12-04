@@ -347,17 +347,27 @@ export async function previewSowUpload(input: SowUploadInput): Promise<
 > {
   await requireAdmin();
 
-  const result = await parseUpload(input);
-  if (!result.ok) return result;
+  // Production masks thrown server-action errors, so catch here and return the
+  // reason as an authored message (admin-only action).
+  try {
+    const result = await parseUpload(input);
+    if (!result.ok) return result;
 
-  const scheme = deriveSchemeFields(result.parsed, input.filename);
-  return {
-    ok: true,
-    scheme,
-    rows: result.parsed.rows,
-    headerContext: result.parsed.headerContext,
-    stats: result.parsed.stats,
-  };
+    const scheme = deriveSchemeFields(result.parsed, input.filename);
+    return {
+      ok: true,
+      scheme,
+      rows: result.parsed.rows,
+      headerContext: result.parsed.headerContext,
+      stats: result.parsed.stats,
+    };
+  } catch (err) {
+    console.error("[previewSowUpload] failed", err);
+    return actionFailure("invalid-input", {
+      message: `Could not read this file: ${err instanceof Error ? err.message : String(err)}`,
+      cause: err,
+    });
+  }
 }
 
 // ── createSchemeFromUpload ────────────────────────────────────────────────────

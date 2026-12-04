@@ -156,9 +156,10 @@ export default function SchemeLessonPanel({
         }
         setPreviewRows(res.rows);
         if (res.stats?.parser === "ai") setNotice(t("scheme.aiExtractedNotice"));
-      } catch {
+      } catch (e) {
         setBusy(false);
-        setErr(t("scheme.previewError"));
+        const detail = e instanceof Error && e.message ? ` (${e.message})` : "";
+        setErr(t("scheme.previewError") + detail);
       }
     },
     [t],
