@@ -16,7 +16,23 @@ const nextConfig: NextConfig = {
   // runs inside a workflow step) resolves it normally. `pdfjs-dist` itself is
   // external for the same reason: the scheme-of-work PDF parser
   // (`src/lib/sow/pdf.ts`) imports its legacy build directly.
-  serverExternalPackages: ["@electric-sql/pglite", "pdf-to-img", "pdfjs-dist"],
+  serverExternalPackages: [
+    "@electric-sql/pglite",
+    "pdf-to-img",
+    "pdfjs-dist",
+    "@napi-rs/canvas",
+  ],
+
+  // pdfjs polyfills DOMMatrix/ImageData/Path2D by require()-ing
+  // `@napi-rs/canvas` through a runtime `createRequire`, which Vercel's file
+  // tracer cannot see — so the package (and its native binary) was missing in
+  // production and SOW PDF uploads died with "DOMMatrix is not defined".
+  outputFileTracingIncludes: {
+    "/**": [
+      "./node_modules/@napi-rs/canvas/**",
+      "./node_modules/@napi-rs/canvas-linux-x64-gnu/**",
+    ],
+  },
 
   experimental: {
     // SOW uploads send the docx base64-encoded through a Server Action, which

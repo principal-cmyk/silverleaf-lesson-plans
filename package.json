@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.3",
+    "@napi-rs/canvas": "^0.1.100",
     "@openrouter/ai-sdk-provider": "^2.9.1",
     "@vercel/blob": "^2.4.1",
     "@workflow/ai": "^4.1.2",
