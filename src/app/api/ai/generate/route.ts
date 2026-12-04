@@ -37,7 +37,7 @@ export const runtime = "nodejs";
 /** Never cache; every request is a fresh generation. */
 export const dynamic = "force-dynamic";
 /** Generation can take a while; allow up to 60s where the platform honours it. */
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 /** Per-lesson SOW columns — mirrors `SchemeInput` (assembleGeneration). */
 const schemeInputSchema = z.object({

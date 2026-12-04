@@ -44,8 +44,8 @@ import { savePlanStructured } from "@/lib/actions/aiStudio";
 export const runtime = "nodejs";
 /** Never cache; every request is a fresh generation. */
 export const dynamic = "force-dynamic";
-/** One plan can take a while; allow up to 60s where the platform honours it. */
-export const maxDuration = 60;
+/** One plan can take a while; allow up to 300s: model call plus link search/verify share one request. */
+export const maxDuration = 300;
 
 /** Request body — validated with zod so bad input 400s with a clear message. */
 const batchLessonBodySchema = z.object({
