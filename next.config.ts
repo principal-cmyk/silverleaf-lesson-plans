@@ -26,9 +26,11 @@ const nextConfig: NextConfig = {
   // pdfjs polyfills DOMMatrix/ImageData/Path2D by require()-ing
   // `@napi-rs/canvas` through a runtime `createRequire`, which Vercel's file
   // tracer cannot see — so the package (and its native binary) was missing in
-  // production and SOW PDF uploads died with "DOMMatrix is not defined".
+  // production and SOW PDF uploads died with "DOMMatrix is not defined". The same goes for pdfjs's
+  // own `pdf.worker.mjs` (its "fake worker" is imported dynamically).
   outputFileTracingIncludes: {
     "/**": [
+      "./node_modules/pdfjs-dist/legacy/build/**",
       "./node_modules/@napi-rs/canvas/**",
       "./node_modules/@napi-rs/canvas-linux-x64-gnu/**",
     ],
