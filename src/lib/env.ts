@@ -100,9 +100,14 @@ const envSchema = z.object({
 
   /**
    * OpenRouter API key for AI lesson-plan generation.
-   * Absent → AI generation is disabled.
+   * Absent (or blank/whitespace, or wrapped in quotes) → AI generation is
+   * disabled, so a mis-pasted value shows the "no key" notice instead of an
+   * opaque provider 401.
    */
-  OPENROUTER_API_KEY: z.string().optional(),
+  OPENROUTER_API_KEY: z
+    .string()
+    .optional()
+    .transform((v) => v?.trim().replace(/^["']|["']$/g, "").trim() || undefined),
 
   /**
    * Override the model id used for AI generation.
