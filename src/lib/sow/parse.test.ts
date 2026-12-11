@@ -372,6 +372,15 @@ function kiswahiliWeek(week: number, lessons: Array<[label: string, activity: st
 }
 
 describe("parseTitleLine (secondary Forms)", () => {
+  it("reads Roman-numeral Form titles (English and Kiswahili)", () => {
+    expect(
+      parseTitleLine("SILVERLEAF ACADEMY — FORM 1 ENGLISH LANGUAGE TERM I 2027  |  WEEK 1: ORIENTATION"),
+    ).toMatchObject({ grade: "Form 1", subject: "English Language", term: "1A", week: 1 });
+    expect(
+      parseTitleLine("SILVERLEAF ACADEMY — KISWAHILI KIDATO CHA I MUHULA II 2027  |  WIKI 1: Utangulizi"),
+    ).toMatchObject({ grade: "Form 1", subject: "Kiswahili", term: "2A" });
+  });
+
   it("reads Form N and a bare Term 1/2 as 1A/2A", () => {
     expect(parseTitleLine("SILVERLEAF ACADEMY — FORM 2 PHYSICS TERM 2 | WEEK 3: HEAT")).toMatchObject({
       grade: "Form 2",

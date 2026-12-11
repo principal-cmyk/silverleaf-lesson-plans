@@ -220,6 +220,7 @@ export interface TitleLineMeta {
  */
 function normalizeTermToken(raw: string): string {
   const t = raw.replace(/\s+/g, "").toUpperCase();
+  if (t === "I" || t === "II") return `${t.length}A`;
   return t.length === 1 ? `${t}A` : t;
 }
 
@@ -239,11 +240,11 @@ export function parseTitleLine(text: string): TitleLineMeta {
   // "GRADE 4 MATHEMATICS TERM 1A …" — the STANDARD week title; kindergarten
   // titles read "KG1 MATHEMATICS TERM 1A …" / "KG 2 LITERACY TERM 1B …".
   const gradeSubjectTerm = clean.match(
-    /\b(grade\s*\d+|form\s*[1-4]|k\.?\s*g\.?\s*[12])\s*[:\-–—]?\s*(.*?)\s*\bterm\s*([12](?:\s*[ab])?)\b/i,
+    /\b(grade\s*\d+|form\s*(?:[1-4]|iv|i{1,3})|k\.?\s*g\.?\s*[12])\s*[:\-–—]?\s*(.*?)\s*\bterm\s*([12](?:\s*[ab])?|ii?)\b/i,
   );
   // "Grade 4 Science Schemes of Work 2026" / "KG1 Numeracy Scheme of Work".
   const gradeSubjectScheme = clean.match(
-    /\b(grade\s*\d+|form\s*[1-4]|k\.?\s*g\.?\s*[12])\s*[:\-–—]?\s*(.+?)\s*\bschemes?\s+of\s+work\b/i,
+    /\b(grade\s*\d+|form\s*(?:[1-4]|iv|i{1,3})|k\.?\s*g\.?\s*[12])\s*[:\-–—]?\s*(.+?)\s*\bschemes?\s+of\s+work\b/i,
   );
   // Kiswahili: the class is "darasa la 5", the term "muhula wa 1A", and the
   // subject sits either before the class ("— KISWAHILI DARASA LA 5 MUHULA WA
@@ -263,6 +264,16 @@ export function parseTitleLine(text: string): TitleLineMeta {
         .join(" ");
     }
   }
+  // Secondary Kiswahili: "— KISWAHILI KIDATO CHA I MUHULA I 2027 | WIKI 1: …".
+  const kidato = clean.match(
+    /(?:^|[—–|:-])\s*([^—–|:]*?)\s*\bkidato\s+cha\s+(\d|iv|i{1,3})\s+muhula\s+(?:wa\s+)?([12](?:\s*[ab])?|ii?)\b/i,
+  );
+  if (kidato && !gradeSubjectTerm && !gradeSubjectScheme && !darasa) {
+    meta.grade = normalizeGradeLabel(`Kidato cha ${kidato[2]}`);
+    const subject = (kidato[1] ?? "").replace(/^silverleaf academy\s*/i, "").trim();
+    if (subject) meta.subject = titleCaseWords(subject);
+    meta.term = normalizeTermToken(kidato[3] ?? "");
+  }
   const muhula = clean.match(/\bmuhula\s+wa\s+([12]\s*[ab])\b/i);
   if (muhula) meta.term = (muhula[1] ?? "").replace(/\s+/g, "").toUpperCase();
 
@@ -275,7 +286,7 @@ export function parseTitleLine(text: string): TitleLineMeta {
     const found = findGradeInText(clean);
     if (found) meta.grade = gradeLabel(found.gradeNum);
   }
-  const term = clean.match(/\bterm\s*([12](?:\s*[ab])?)\b/i);
+  const term = clean.match(/\bterm\s*([12](?:\s*[ab])?|ii?)\b/i);
   if (term) meta.term = normalizeTermToken(term[1] ?? "");
 
   const week = parseWeekFromTitle(clean);

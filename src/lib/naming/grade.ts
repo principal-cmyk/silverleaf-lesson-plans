@@ -34,6 +34,12 @@ const FORM_YEARS = 4;
 /** The grades Silverleaf teaches, in order — the grade bar always shows these. */
 export const SCHOOL_GRADE_NUMS: readonly number[] = [-2, -1, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11];
 
+/** "2" / "II" → 2 (Forms are numbered with digits or Roman numerals). */
+function romanOrDigit(s: string): number {
+  const roman: Record<string, number> = { I: 1, II: 2, III: 3, IV: 4 };
+  return roman[s.toUpperCase()] ?? Number(s);
+}
+
 /** Form year (1–4) for a secondary grade number (8–11), else null. */
 export function formYear(n: number): number | null {
   const y = n - FORM_OFFSET;
@@ -109,9 +115,9 @@ export function parseGradeNum(raw: string | number | null | undefined): number |
 
   // `F1`, `Form 2`, `Kidato cha 3` — before the bare-digits path, which would
   // read them as Grade 1–3.
-  const form = s.match(/^(?:form|f|kidato(?:\s+cha)?)\s*[-_:]?\s*(\d)\b/i);
+  const form = s.match(/^(?:form|f|kidato(?:\s+cha)?)\s*[-_:]?\s*(\d|iv|i{1,3})\b/i);
   if (form) {
-    const year = Number(form[1]);
+    const year = romanOrDigit(form[1]!);
     return year >= 1 && year <= FORM_YEARS ? year + FORM_OFFSET : null;
   }
 
@@ -154,9 +160,9 @@ export function findGradeInText(
   if (kg) {
     return { gradeNum: Number(kg[1]) - KG_YEARS - 1, index: kg.index, length: kg[0].length };
   }
-  const form = /\b(?:form|kidato(?:\s+cha)?)\s*([1-4])\b/i.exec(text);
+  const form = /\b(?:form|kidato(?:\s+cha)?)\s*([1-4]|iv|i{1,3})\b/i.exec(text);
   if (form) {
-    return { gradeNum: Number(form[1]) + FORM_OFFSET, index: form.index, length: form[0].length };
+    return { gradeNum: romanOrDigit(form[1]!) + FORM_OFFSET, index: form.index, length: form[0].length };
   }
   const grade = /\bgrade\s*(\d{1,2})\b/i.exec(text);
   if (grade) {
