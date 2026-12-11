@@ -122,7 +122,7 @@ describe("generateBatchLesson", () => {
     });
     expect(outcome).toEqual({ ok: true, planId: "p1", slug: undefined, issues: undefined });
     expect(fetchFn).toHaveBeenCalledTimes(3);
-    expect(sleeps).toEqual(RETRY_BACKOFF_MS);
+    expect(sleeps).toEqual(RETRY_BACKOFF_MS.slice(0, 2));
   });
 
   it("gives up after exhausting retries on persistent 429, keeping the last error", async () => {

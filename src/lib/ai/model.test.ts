@@ -101,3 +101,19 @@ describe("listModels", () => {
     expect(models[0]?.supportsStructured).toBe(true);
   });
 });
+
+describe("credit error classification", () => {
+  const inFlight =
+    "This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.";
+
+  it("treats the in-flight hold as retryable, not as out-of-credits", async () => {
+    const { isRateLimitMessage, isInsufficientCreditsMessage } = await import("./model");
+    expect(isRateLimitMessage(inFlight)).toBe(true);
+    expect(isInsufficientCreditsMessage(inFlight)).toBe(false);
+  });
+
+  it("still treats an empty balance as terminal", async () => {
+    const { isInsufficientCreditsMessage } = await import("./model");
+    expect(isInsufficientCreditsMessage("This request requires more credits")).toBe(true);
+  });
+});

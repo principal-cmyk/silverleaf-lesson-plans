@@ -61,9 +61,15 @@ export function hasApiKey(): boolean {
  * than a typed error, so callers sniff the message to decide between their
  * retry mechanisms (HTTP 429 in the batch route, `RetryableError` in the
  * textbook-ingest workflow). Shared here so the heuristic can't drift.
+ *
+ * Also matches OpenRouter's "would exceed your available credits given your
+ * current in-flight requests. Retry after in-flight requests settle": every
+ * active request holds its worst-case cost against the balance, so concurrent
+ * calls can be refused while a lone call would pass. It clears by itself, so
+ * it is retryable, not the terminal out-of-credits case.
  */
 export function isRateLimitMessage(message: string): boolean {
-  return /rate.?limit|429|too many requests/i.test(message);
+  return /rate.?limit|429|too many requests|in-?flight requests/i.test(message);
 }
 
 /**

@@ -22,8 +22,12 @@ export const MAX_BATCH_SIZE = 100;
 export const DEFAULT_CONCURRENCY = 4;
 export const MIN_CONCURRENCY = 1;
 export const MAX_CONCURRENCY = 8;
-/** Back-off (ms) before retry attempts 1 and 2 on transient failures. */
-export const RETRY_BACKOFF_MS = [2000, 6000];
+/**
+ * Back-off (ms) before each retry on transient failures. The later waits are
+ * long on purpose: OpenRouter refuses a request while concurrent in-flight
+ * requests hold the balance, and that only clears once they finish (~30–60s).
+ */
+export const RETRY_BACKOFF_MS = [2000, 6000, 20000, 45000];
 
 export type ItemState = "queued" | "running" | "ok" | "warn" | "error";
 
