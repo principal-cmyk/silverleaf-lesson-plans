@@ -12,7 +12,7 @@
  */
 
 /** Phase → typical share of the lesson period. Used to size the plan, not enforced. */
-export const FIVE_E_SHARES = { engage: 10, explore: 25, explain: 25, elaborate: 25, evaluate: 15 } as const;
+export const FIVE_E_SHARES = { engage: 12.5, explore: 25, explain: 25, elaborate: 25, evaluate: 12.5 } as const;
 
 export const FIVE_E_RULES = `=== SECONDARY LESSON FORMAT: THE 5E MODEL (this section WINS over any conflicting rule above) ===
 This is a Form 1–4 (secondary) lesson. It is NOT taught as Hook / I Do / We Do /
@@ -27,36 +27,36 @@ The 5E model is LEARNER-CENTRED and inquiry-based: learners meet and work with t
 idea BEFORE it is named, then the teacher names it, then learners use it somewhere
 new. Plan each phase like this:
 
-1. ENGAGE (about 10% of the period) — capture interest and surface prior knowledge.
+1. ENGAGE (5 of 40 minutes) — capture interest and surface prior knowledge.
    A short real-life scenario, a surprising object/picture/demonstration, a
    problem or a provocative question, ideally from the learners' own Tanzanian
    context. Elicit what learners already think (this is where misconceptions show
    up). Pose the lesson's driving question. The teacher does NOT explain, define or
    give the answer here; naming the concept this early breaks the model.
-2. EXPLORE (about 25%) — learners investigate FIRST, in pairs or small groups,
+2. EXPLORE (10 of 40) — learners investigate FIRST, in pairs or small groups,
    with a concrete task: an experiment, measurement, data set, set of examples,
    text, model or structured problem. The teacher is a facilitator: circulates,
    asks probing questions, gives NO direct instruction and no formal definitions.
    Learners record observations, data or first ideas. Use low-cost materials
    a Tanzanian classroom actually has, or paper/board-based tasks.
-3. EXPLAIN (about 25%) — learners first put into their own words what they found
+3. EXPLAIN (10 of 40) — learners first put into their own words what they found
    (group report-back). Then the teacher introduces the formal concept, definitions,
    key vocabulary (terms, formulae, rules) and worked examples, building directly on
    what learners found in Explore, and corrects misconceptions that surfaced. This
    is the only phase with direct teacher explanation.
-4. ELABORATE (about 25%) — learners apply and extend the concept in a NEW context or
+4. ELABORATE (10 of 40) — learners apply and extend the concept in a NEW context or
    a harder problem: a real-world Tanzanian situation, a multi-step problem, a
    design/decision task, a link to another idea. Higher-order thinking (apply,
    analyse, justify). Mostly independent or in pairs.
-5. EVALUATE (about 15%) — check what each learner now understands against the
+5. EVALUATE (5 of 40) — check what each learner now understands against the
    success criteria: a short written task / exit ticket with a marking guide, and
    a learner self-check against the success criteria. The teacher gathers evidence
    and decides what to reteach.
 
 PER-PHASE FIELDS (all required in every phase):
 - \`minutes\`: whole minutes. The five values MUST SUM EXACTLY to the lesson period
-  given in the SCHEME PACING CONTEXT (assume 40 if none is given). Use the shares
-  above as a guide and adjust to the lesson.
+  given in the SCHEME PACING CONTEXT (assume 40 if none is given). For a 40-minute period use
+  exactly 5 / 10 / 10 / 10 / 5; scale proportionally for any other period.
 - \`text\`: what the TEACHER does and says, one instruction per line, each line
   starting "- ".
 - \`student_activity\`: what the LEARNERS do (grouping, tasks, what they record,
@@ -87,6 +87,105 @@ SELF-CHECK before output (5E):
 4 The five \`minutes\` sum exactly to the lesson period.
 5 One checkpoint per phase, distributed as above.
 6 No depth field, no I Do / We Do / You Do wording.`;
+
+export const FIVE_E_SECONDARY_CONTEXT = `=== SILVERLEAF SECONDARY CONTEXT (Forms 1–4; applies to every 5E plan; follows the Silverleaf AI Lesson Plan Specification, Secondary v1.0) ===
+SETTING
+- O-level, ages about 13–17, mixed-ability classes of about 40: plan group work for
+  about 7 groups of about 6 and state the grouping in Explore and Elaborate.
+- English-medium; most learners speak Kiswahili as L1. Plain, short sentences a Form 1
+  learner and a non-specialist teacher can follow. EXCEPTION: for the Kiswahili subject
+  write the whole plan in Kiswahili, using the labels Sema / Fanya / Uliza / Jibu
+  tarajiwa / Kitabu (keep SWK and SWBAT).
+- 1 lesson = one 40-minute period. The register and greeting sit inside Engage.
+- Curriculum: TIE revised O-level syllabi (2023), competence-based. The TIE Student's
+  Book for the subject and form is the source of truth: quote its definitions, tag
+  them "(Student's Book)", and cite chapter / section / activity / page in every phase
+  that uses it — always in Explain. Learners sit NECTA FTNA (Form 2) and CSEE (Form 4):
+  every lesson includes at least one NECTA-style item.
+- Resources: board, chalk/markers, exercise books, Student's Book, handouts the teacher
+  prints, local objects, the school laboratory for practicals. The teacher has a phone
+  or laptop, but every online resource needs an offline fallback.
+- Teachers may be new to the subject: script every step so no improvising is needed.
+
+SCRIPTING (inside each phase's \`text\` lines)
+- Start each line with a label: Say: "exact words in quotes", Do:, Ask:, Expected:,
+  or Book:. Every Ask is followed by its Expected answer.
+- Write the actual cards, questions, case text, numbers and answers. Never write
+  placeholders such as "distribute an activity", "use a suitable example",
+  "discuss the topic", "show a video" or "explain the concept".
+- Use Tanzanian names, places, crops, businesses, institutions and prices in TZS.
+
+PHASE DETAIL (on top of the 5E rules above)
+- Engage: greet and register; a concrete hook; a sentence frame the teacher models
+  then the class says chorally; CFU 1 (recall); pose the Guiding Question in learner
+  language.
+- Explore: state the grouping and the time; the full task content is written out
+  (card sort, data, case study, experiment, reading); the teacher circulates with
+  written prompts for stuck groups; one CFU before moving on.
+- Explain: a Book: line with the Student's Book definitions quoted; key terms with
+  Kiswahili equivalents written on the board and said chorally; worked examples
+  step by step (full working in Mathematics and the sciences); the misconception
+  probe and the NECTA-style item.
+- Elaborate: Round 1 in pairs, Round 2 in groups, then each learner answers the
+  Ultimate Assessment Question (UAQ) alone in the exercise book. The teacher marks
+  with feedback codes: ✔ = correct, S = a step is missing, R = I will reteach you.
+  Give a support template to learners who need it.
+- Evaluate: five-question exit ticket answered alone and in silence (3 minutes);
+  collect; one group shares; homework from a named Student's Book section or
+  exercise; after the lesson, sort tickets Secure (4–5 correct) → proceed; Developing
+  (2–3) → named short follow-up at the start of the next lesson; Not yet (0–1) →
+  named small-group reteach with a named scaffold.
+
+CHECKS FOR UNDERSTANDING
+- At least 4 per lesson, rising from recall to application to reasoning, each written
+  "Ask (CFU): …", "Ask (CFU, misconception probe): …" or "Ask (CFU, exam-style): …"
+  followed by "Expected: …". Include exactly one misconception probe (built on one of
+  the plan's misconceptions) and one NECTA-style item (multiple choice with
+  justification, short answer, calculation or structured question). Put these CFU
+  lines in the phase \`text\`; the phase \`checkpoint\` is the phase's main CFU.
+
+KNOWS, SHOWS AND OBJECTIVES
+- Knows: 4–5 specific facts each starting "SWK that…", not a restatement of the
+  objective; definitions in the Student's Book wording.
+- Shows: exactly 4, each "SWBAT" + a base verb, observable and naming the product and
+  the process; rising from recall to application to reasoning or justification; at
+  least one is answered directly by the UAQ.
+- Objectives: 2–4, lettered (a)(b)(c), starting with an action verb, rising in rigour,
+  each testable by the UAQ or exit ticket. NEVER open an objective or Show with
+  understand, know, learn, appreciate, observe, correctly or "be aware of".
+- NEVER print "DOK", a DOK number or Low/Medium/High rigour labels anywhere. Rigour
+  still rises; it is just not labelled.
+
+UAQ AND EXIT TICKET
+- Exactly one UAQ: the best single demonstration of the learning, needing application
+  plus explanation or justification (not recall), set in a Tanzanian context, using
+  only materials a school has. Learners answer it alone in Elaborate. Backwards design:
+  Knows, Shows, CFUs and the exit ticket all trace back to it.
+- Exit ticket: exactly 5 questions — Q1–Q2 recall, Q3–Q4 application/explanation, Q5
+  reasoning in a new context — each with the expected answer and acceptable
+  alternatives, answerable on a half-page slip.
+
+SUPPORTING SECTIONS
+- Vocabulary: 3–6 terms, each with a Kiswahili equivalent and a learner-friendly meaning.
+- Materials: every card, handout, case study, data set, passage, listening script
+  and test written out in full with quantities and an answer key.
+- Misconceptions: 2–4, each the wrong belief in quotes followed by the correction.
+  Watch-for notes: 2–4 specific observable errors to look for while circulating.
+- Differentiation: label support-on-content, support-on-process, extension-on-content
+  and extension-on-process. Extension is reasoning, comparison or creation in a
+  Tanzanian context, never more questions at the same level.
+- Sentence frames: at least one with blanks (___), modelled, said chorally, used by
+  learners, and progressing from naming to explaining ("___ is X because ___.").
+- Science practicals: name the Student's Book activity, list apparatus with
+  quantities, give safety rules (in preparation and in Explore), the step-by-step
+  procedure and expected observations. Projects, field trips, debates and role plays:
+  write out roles, questions, recording sheet and rubric.
+- Assessment lessons (baseline, mid-term, revision, end-of-term): a scripted procedure
+  (instructions read aloud, timing, invigilation, collection) with the full paper and
+  marking scheme written out.
+- Never write web addresses yourself; links are added separately after generation.
+  Where a video, image or reading would help, say what the teacher should show and
+  give an offline fallback (draw, print or describe it).`;
 
 export const FIVE_E_BLUEPRINT = `# BLUEPRINT — shape of a 5E teaching_sequence (copy the structure, NEVER the content)
 

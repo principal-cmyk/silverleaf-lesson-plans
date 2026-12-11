@@ -111,10 +111,13 @@ describe("5E prompt", () => {
     expect(form).toContain("THE 5E MODEL");
     expect(form).toContain("Form 1 Biology");
     expect(form).toContain("sum to 40");
+    expect(form).toContain("SILVERLEAF SECONDARY CONTEXT");
+    expect(form).toContain("5 / 10 / 10 / 10 / 5");
     expect(form).not.toContain("size the teaching sequence (hook, I do, we do, you do)");
 
     const primary = buildPrompt({ ...base, grade: "G2", schemeMeta: { lessonDurationMins: 40 } }).prompt;
     expect(primary).not.toContain("THE 5E MODEL");
+    expect(primary).not.toContain("SILVERLEAF SECONDARY CONTEXT");
     expect(primary).toContain("hook, I do, we do, you do");
   });
 

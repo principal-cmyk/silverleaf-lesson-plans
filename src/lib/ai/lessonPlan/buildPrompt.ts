@@ -16,6 +16,7 @@ import {
   FIVE_E_BLUEPRINT,
   FIVE_E_FIDELITY,
   FIVE_E_RULES,
+  FIVE_E_SECONDARY_CONTEXT,
   FIVE_E_SCHEMA_NOTE,
   fiveEPacingLine,
 } from "./fiveEPrompt";
@@ -157,7 +158,7 @@ export function buildPrompt(input: BuildPromptInput): BuiltPrompt {
 
   // 1. Pedagogical rules. For a 5E plan the 5E section follows and wins.
   sections.push(part(parts, "rules"));
-  if (fiveE) sections.push(FIVE_E_RULES);
+  if (fiveE) sections.push(FIVE_E_RULES, FIVE_E_SECONDARY_CONTEXT);
 
   // 2. Blueprint exemplar. A 5E plan keeps the primary blueprint for the shared
   // sections (it is labelled as such) and adds the 5E teaching-sequence shape.
