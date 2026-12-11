@@ -157,7 +157,11 @@ export default function SearchFilters({
   const hasQuery = text.trim() !== "";
   const labelOf: Record<FacetKey, (v: string) => string> = {
     grade: (v) =>
-      /^g\d+$/i.test(v) ? t("gradeLabel", { value: v.slice(1) }) : v,
+      /^g\d+$/i.test(v)
+        ? t("gradeLabel", { value: v.slice(1) })
+        : /^f[1-4]$/i.test(v)
+          ? t("formLabel", { value: v.slice(1) })
+          : v,
     subject: subjectLabel,
     term: (v) => t("termLabel", { value: v }),
     week: (v) => t("weekLabel", { value: v }),

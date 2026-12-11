@@ -9,8 +9,8 @@
  *
  * Pure module — no I/O — so server pages, client components and tests share it.
  */
-import { ORDINAL_TERM, TERM_VALUES, type Term } from "@/lib/naming/constants";
-import { isValidGradeNum, parseGradeNum, SCHOOL_GRADE_NUMS } from "@/lib/naming/grade";
+import { ORDINAL_TERM, TERM_ORDINAL, TERM_VALUES, type Term } from "@/lib/naming/constants";
+import { isFormGrade, isValidGradeNum, parseGradeNum, SCHOOL_GRADE_NUMS } from "@/lib/naming/grade";
 
 /** One grade in the grade bar, with how many items it holds. */
 export interface GradeCount {
@@ -60,7 +60,7 @@ export function isFiled(item: GradeTermItem): boolean {
 }
 
 /**
- * Grade bar entries: the school's grades (KG1 … Grade 6) always, plus any
+ * Grade bar entries: the school's grades (KG1 … Grade 6, Form 1–4) always, plus any
  * other grade that has items (e.g. a Grade 7 pilot), in grade order, each with
  * its item count.
  */
@@ -75,15 +75,28 @@ export function gradeCounts(items: readonly GradeTermItem[]): GradeCount[] {
     .map(([gradeNum, count]) => ({ gradeNum, count }));
 }
 
-/** The four term tabs, in order, counting items in `gradeNum` (all grades when null). */
+/**
+ * Terms a secondary Form runs: two per year, filed as `1a` (Term 1) and `2a`
+ * (Term 2). Primary and kindergarten use all four half-terms.
+ */
+export const FORM_TERMS: readonly Term[] = ["1a", "2a"];
+
+/**
+ * The term tabs, in order, counting items in `gradeNum` (all grades when
+ * null). A Form shows only Term 1 and Term 2; every other grade shows 1A–2B.
+ */
 export function termCounts(
   items: readonly GradeTermItem[],
   gradeNum: number | null,
 ): TermCount[] {
-  return TERM_VALUES.map((term, i) => ({
+  const terms = isFormGrade(gradeNum) ? FORM_TERMS : TERM_VALUES;
+  return terms.map((term) => ({
     term,
     count: items
-      .filter((it) => it.termOrdinal === i + 1 && (gradeNum == null || it.gradeNum === gradeNum))
+      .filter(
+        (it) =>
+          it.termOrdinal === TERM_ORDINAL[term] && (gradeNum == null || it.gradeNum === gradeNum),
+      )
       .reduce((sum, it) => sum + (it.count ?? 1), 0),
   }));
 }

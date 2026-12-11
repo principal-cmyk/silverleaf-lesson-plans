@@ -1,5 +1,6 @@
 /**
- * grade.ts — single source of truth for grade levels (KG1, KG2, Grade 1…12).
+ * grade.ts — single source of truth for grade levels (KG1, KG2, Grade 1…12,
+ * and secondary Form 1–4, stored as grades 8–11).
  *
  * Every grade has three forms:
  *
@@ -23,8 +24,26 @@ const KG_YEARS = 2;
 /** Highest primary/secondary grade the naming convention accepts. */
 const MAX_GRADE = 12;
 
+/**
+ * Secondary school: Form 1–4 follow Standard 7, so Form N is stored as grade
+ * number 7 + N (Form 1 = 8 … Form 4 = 11) and written `F1`…`F4` in filenames.
+ */
+const FORM_OFFSET = 7;
+const FORM_YEARS = 4;
+
 /** The grades Silverleaf teaches, in order — the grade bar always shows these. */
-export const SCHOOL_GRADE_NUMS: readonly number[] = [-2, -1, 1, 2, 3, 4, 5, 6];
+export const SCHOOL_GRADE_NUMS: readonly number[] = [-2, -1, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11];
+
+/** Form year (1–4) for a secondary grade number (8–11), else null. */
+export function formYear(n: number): number | null {
+  const y = n - FORM_OFFSET;
+  return Number.isInteger(y) && y >= 1 && y <= FORM_YEARS ? y : null;
+}
+
+/** Is `n` a secondary Form (Form 1–4)? */
+export function isFormGrade(n: number | null | undefined): n is number {
+  return typeof n === "number" && formYear(n) != null;
+}
 
 /** Is `n` a grade number this app can store (KG1, KG2, Grade 1–12)? */
 export function isValidGradeNum(n: number | null | undefined): n is number {
@@ -37,16 +56,20 @@ function kgYear(n: number): number | null {
   return n < 0 ? KG_YEARS + 1 + n : null;
 }
 
-/** Filename / `lesson_plans.grade` token: `KG1`, `KG2`, `G4`. */
+/** Filename / `lesson_plans.grade` token: `KG1`, `KG2`, `G4`, `F1`. */
 export function gradeToken(n: number): string {
   const kg = kgYear(n);
-  return kg != null ? `KG${kg}` : `G${n}`;
+  if (kg != null) return `KG${kg}`;
+  const form = formYear(n);
+  return form != null ? `F${form}` : `G${n}`;
 }
 
-/** Human label: `KG1`, `KG2`, `Grade 4`. */
+/** Human label: `KG1`, `KG2`, `Grade 4`, `Form 1`. */
 export function gradeLabel(n: number): string {
   const kg = kgYear(n);
-  return kg != null ? `KG${kg}` : `Grade ${n}`;
+  if (kg != null) return `KG${kg}`;
+  const form = formYear(n);
+  return form != null ? `Form ${form}` : `Grade ${n}`;
 }
 
 /** Short URL-friendly key, the lowercased token: `kg1`, `g4`. */
@@ -59,7 +82,8 @@ export function gradeKey(n: number): string {
  * grade number. Returns null when no valid grade can be read.
  *
  * Accepts kindergarten as `KG1`, `KG 2`, `K.G. 1`, `Kindergarten 1`,
- * `Chekechea 1`, `Awali 2`; primary grades as `Grade 4`, `G4`, `Class 4`,
+ * `Chekechea 1`, `Awali 2`; secondary as `Form 2`, `F2`, `Kidato cha 2`;
+ * primary grades as `Grade 4`, `G4`, `Class 4`,
  * `Std 4`, `Standard 4`, `Darasa la 4`, or bare `4`. The kindergarten check
  * runs first, so `KG1` can never fall through to "Grade 1".
  *
@@ -81,6 +105,14 @@ export function parseGradeNum(raw: string | number | null | undefined): number |
   if (kg) {
     const year = Number(kg[1]);
     return year >= 1 && year <= KG_YEARS ? year - KG_YEARS - 1 : null;
+  }
+
+  // `F1`, `Form 2`, `Kidato cha 3` — before the bare-digits path, which would
+  // read them as Grade 1–3.
+  const form = s.match(/^(?:form|f|kidato(?:\s+cha)?)\s*[-_:]?\s*(\d)\b/i);
+  if (form) {
+    const year = Number(form[1]);
+    return year >= 1 && year <= FORM_YEARS ? year + FORM_OFFSET : null;
   }
 
   const digits = s.match(/\d+/);
@@ -121,6 +153,10 @@ export function findGradeInText(
   const kg = KG_IN_TEXT.exec(text);
   if (kg) {
     return { gradeNum: Number(kg[1]) - KG_YEARS - 1, index: kg.index, length: kg[0].length };
+  }
+  const form = /\b(?:form|kidato(?:\s+cha)?)\s*([1-4])\b/i.exec(text);
+  if (form) {
+    return { gradeNum: Number(form[1]) + FORM_OFFSET, index: form.index, length: form[0].length };
   }
   const grade = /\bgrade\s*(\d{1,2})\b/i.exec(text);
   if (grade) {

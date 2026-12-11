@@ -20,7 +20,7 @@ import { useTranslations } from "next-intl";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import type { GradeCount, TermCount } from "@/lib/admin/gradeTerm";
 import type { Term } from "@/lib/naming/constants";
-import { gradeToken } from "@/lib/naming/grade";
+import { formYear, gradeToken } from "@/lib/naming/grade";
 import styles from "./GradeTermNav.module.css";
 
 export interface GradeTermNavProps {
@@ -36,10 +36,14 @@ export interface GradeTermNavProps {
   rememberKey?: string;
 }
 
-/** Grade-bar text: "KG1" or "Grade 4" ("Darasa 4" in Kiswahili). */
+/** Grade-bar text: "KG1", "Grade 4" or "Form 1" ("Darasa 4" / "Kidato 1" in Kiswahili). */
 export function useGradeName(): (gradeNum: number) => string {
   const t = useTranslations("lpAdmin.gradeNav");
-  return (n) => (n < 0 ? gradeToken(n) : t("grade", { value: n }));
+  return (n) => {
+    if (n < 0) return gradeToken(n);
+    const form = formYear(n);
+    return form != null ? t("form", { value: form }) : t("grade", { value: n });
+  };
 }
 
 function readRemembered(key: string): { grade: string; term: string | null } | null {
@@ -169,7 +173,10 @@ export default function GradeTermNav({
                 aria-current={term === x.term ? "page" : undefined}
                 data-empty={x.count === 0 ? "" : undefined}
               >
-                {t("term", { value: x.term.toUpperCase() })}
+                {t("term", {
+                  // A Form has two terms: 1a → "Term 1", 2a → "Term 2".
+                  value: formYear(grade ?? 0) != null ? x.term.slice(0, 1) : x.term.toUpperCase(),
+                })}
                 <span className={styles.count}>{x.count}</span>
               </Link>
             </li>

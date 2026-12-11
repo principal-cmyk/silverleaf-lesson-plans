@@ -102,8 +102,8 @@ const SYSTEM =
 
 const FIRST_CHUNK_NOTE =
   "This is the FIRST part of the document. Also fill `scheme` with the " +
-  "scheme-level facts if the text names them: title, grade (as 'Grade N', or 'KG1' / 'KG2' for kindergarten), " +
-  "subject, term (one of 1A, 1B, 2A, 2B), year, main competence. Use null " +
+  "scheme-level facts if the text names them: title, grade (as 'Grade N', 'Form N' for secondary Form 1–4, or 'KG1' / 'KG2' for kindergarten), " +
+  "subject, term (one of 1A, 1B, 2A, 2B; a Form scheme's 'Term 1' is 1A and 'Term 2' is 2A), year, main competence. Use null " +
   "for anything not stated.";
 
 const LATER_CHUNK_NOTE =

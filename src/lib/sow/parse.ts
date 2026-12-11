@@ -214,6 +214,16 @@ export interface TitleLineMeta {
 }
 
 /**
+ * "1A" / "1 a" → "1A". A bare "1" / "2" is how a secondary Form scheme names
+ * its two terms ("FORM 1 BIOLOGY TERM 2"); it files as the first half-term of
+ * that term (1A / 2A).
+ */
+function normalizeTermToken(raw: string): string {
+  const t = raw.replace(/\s+/g, "").toUpperCase();
+  return t.length === 1 ? `${t}A` : t;
+}
+
+/**
  * Read scheme metadata from a STANDARD-template title line such as
  * `SILVERLEAF ACADEMY — GRADE 4 MATHEMATICS TERM 1A | WEEK 1: BASELINE …`.
  * Every field is optional; a line naming only the week still yields the week.
@@ -229,11 +239,11 @@ export function parseTitleLine(text: string): TitleLineMeta {
   // "GRADE 4 MATHEMATICS TERM 1A …" — the STANDARD week title; kindergarten
   // titles read "KG1 MATHEMATICS TERM 1A …" / "KG 2 LITERACY TERM 1B …".
   const gradeSubjectTerm = clean.match(
-    /\b(grade\s*\d+|k\.?\s*g\.?\s*[12])\s*[:\-–—]?\s*(.*?)\s*\bterm\s*([12]\s*[ab])\b/i,
+    /\b(grade\s*\d+|form\s*[1-4]|k\.?\s*g\.?\s*[12])\s*[:\-–—]?\s*(.*?)\s*\bterm\s*([12](?:\s*[ab])?)\b/i,
   );
   // "Grade 4 Science Schemes of Work 2026" / "KG1 Numeracy Scheme of Work".
   const gradeSubjectScheme = clean.match(
-    /\b(grade\s*\d+|k\.?\s*g\.?\s*[12])\s*[:\-–—]?\s*(.+?)\s*\bschemes?\s+of\s+work\b/i,
+    /\b(grade\s*\d+|form\s*[1-4]|k\.?\s*g\.?\s*[12])\s*[:\-–—]?\s*(.+?)\s*\bschemes?\s+of\s+work\b/i,
   );
   // Kiswahili: the class is "darasa la 5", the term "muhula wa 1A", and the
   // subject sits either before the class ("— KISWAHILI DARASA LA 5 MUHULA WA
@@ -265,8 +275,8 @@ export function parseTitleLine(text: string): TitleLineMeta {
     const found = findGradeInText(clean);
     if (found) meta.grade = gradeLabel(found.gradeNum);
   }
-  const term = clean.match(/\bterm\s*([12]\s*[ab])\b/i);
-  if (term) meta.term = (term[1] ?? "").replace(/\s+/g, "").toUpperCase();
+  const term = clean.match(/\bterm\s*([12](?:\s*[ab])?)\b/i);
+  if (term) meta.term = normalizeTermToken(term[1] ?? "");
 
   const week = parseWeekFromTitle(clean);
   if (week !== undefined) meta.week = week;

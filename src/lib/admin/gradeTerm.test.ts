@@ -48,6 +48,10 @@ describe("counts", () => {
       { gradeNum: 5, count: 0 },
       { gradeNum: 6, count: 0 },
       { gradeNum: 7, count: 5 },
+      { gradeNum: 8, count: 0 },
+      { gradeNum: 9, count: 0 },
+      { gradeNum: 10, count: 0 },
+      { gradeNum: 11, count: 0 },
     ]);
   });
 
@@ -55,6 +59,10 @@ describe("counts", () => {
     expect(termCounts(items, 4).map((t) => t.count)).toEqual([2, 0, 1, 0]);
     expect(termCounts(items, null).map((t) => t.term)).toEqual(["1a", "1b", "2a", "2b"]);
     expect(termCounts(items, null).map((t) => t.count)).toEqual([3, 1, 1, 5]);
+  });
+
+  it("shows only Term 1 and Term 2 (1a, 2a) for a Form", () => {
+    expect(termCounts(items, 9).map((t) => t.term)).toEqual(["1a", "2a"]);
   });
 
   it("flags items the navigation cannot place", () => {

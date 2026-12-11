@@ -204,7 +204,12 @@ export function buildPrompt(input: BuildPromptInput): BuiltPrompt {
 
   // 6. Task with placeholders filled.
   const taskTmpl = part(parts, "task_template");
-  sections.push(applyTemplate(taskTmpl, { grade, subject, sourceIdx }));
+  // The template reads "Grade {{grade}}"; a secondary Form token (F1–F4) must
+  // read "Form 1", not "Grade F1". Done on the rendered text so a stored
+  // template override needs no edit. `meta.grade="F1"` keeps the token.
+  sections.push(
+    applyTemplate(taskTmpl, { grade, subject, sourceIdx }).replace(/\bGrade (F[1-4])\b/, (_, f: string) => `Form ${f.slice(1)}`),
+  );
 
   let prompt = sections.join("\n\n");
 

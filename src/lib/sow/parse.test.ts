@@ -371,6 +371,16 @@ function kiswahiliWeek(week: number, lessons: Array<[label: string, activity: st
   ];
 }
 
+describe("parseTitleLine (secondary Forms)", () => {
+  it("reads Form N and a bare Term 1/2 as 1A/2A", () => {
+    expect(parseTitleLine("SILVERLEAF ACADEMY — FORM 2 PHYSICS TERM 2 | WEEK 3: HEAT")).toMatchObject({
+      grade: "Form 2",
+      subject: "Physics",
+      term: "2A",
+    });
+  });
+});
+
 describe("parseTitleLine", () => {
   it("reads grade, subject, term and week from a STANDARD week title", () => {
     expect(

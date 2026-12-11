@@ -171,7 +171,7 @@ export async function savePlanStructured(
   const gradeNum = parseGradeNum(ctx.grade);
   if (gradeNum == null) {
     return actionFailure("invalid-input", {
-      message: `Unrecognised grade "${ctx.grade}" — expected KG1, KG2 or G1–G12.`,
+      message: `Unrecognised grade "${ctx.grade}" — expected KG1, KG2, G1–G12 or F1–F4 (Form 1–4).`,
     });
   }
   const grade = gradeToken(gradeNum);

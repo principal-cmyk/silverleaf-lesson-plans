@@ -169,7 +169,7 @@ describe("round-trip", () => {
     "G7_Math_T1a_W1_L1",
     "G12_English_T2b_W14_L3",
     "G1_Kiswahili_T1b_W2_L10",
-    "G9_Science_T2a_W7_L4",
+    "F2_Science_T2a_W7_L4",
   ];
 
   it("buildFilename(parse(x).value) === x for several names", () => {

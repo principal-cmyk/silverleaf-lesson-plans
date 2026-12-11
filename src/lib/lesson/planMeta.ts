@@ -47,14 +47,19 @@ export function formatPlanMeta(
 ): string {
   const variant = opts?.variant ?? "full";
 
-  const gradeLabel = /^g/i.test(plan.grade)
-    ? t("meta.grade", { value: plan.grade.slice(1) })
-    : plan.grade;
+  const gradeLabel = /^f[1-4]$/i.test(plan.grade)
+    ? t("meta.form", { value: plan.grade.slice(1) })
+    : /^g/i.test(plan.grade)
+      ? t("meta.grade", { value: plan.grade.slice(1) })
+      : plan.grade;
+
+  // A Form has two terms, filed as 1a / 2a, and reads "Term 1" / "Term 2".
+  const termValue = /^f[1-4]$/i.test(plan.grade) ? plan.term.slice(0, 1) : plan.term;
 
   const parts = [
     gradeLabel,
     subjectLabel(plan.subject),
-    t("meta.term", { value: plan.term }),
+    t("meta.term", { value: termValue }),
     t(variant === "short" ? "meta.weekShort" : "meta.week", { value: plan.week }),
     t(variant === "short" ? "meta.lessonShort" : "meta.lesson", { value: plan.lesson }),
   ];

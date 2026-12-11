@@ -75,7 +75,7 @@ export function parse(filename: string): ParseResult {
   // rejects G0 and G13+.
   const gradeNum = parseGradeNum(grade);
   if (gradeNum == null) {
-    return { ok: false, reason: `"${grade}" is not a valid grade (KG1, KG2, G1–G12)` };
+    return { ok: false, reason: `"${grade}" is not a valid grade (KG1, KG2, G1–G12, F1–F4)` };
   }
 
   // The regex guarantees `term` is one of the four valid tokens.

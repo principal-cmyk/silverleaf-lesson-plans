@@ -272,6 +272,7 @@
       "allGrades": "Madarasa yote",
       "allTerms": "Mihula yote",
       "grade": "Darasa {value}",
+      "form": "Kidato {value}",
       "term": "Muhula {value}"
     }
   }

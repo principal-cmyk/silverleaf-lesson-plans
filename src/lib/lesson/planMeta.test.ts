@@ -11,6 +11,7 @@ import { formatPlanMeta } from "./planMeta";
 /** Minimal stand-in for a translator bound to the `lpPlan` namespace. */
 const MESSAGES: Record<string, string> = {
   "meta.grade": "Grade {value}",
+  "meta.form": "Form {value}",
   "meta.term": "Term {value}",
   "meta.week": "Week {value}",
   "meta.lesson": "Lesson {value}",
@@ -49,6 +50,12 @@ describe("formatPlanMeta", () => {
   it("renders the short variant without duration", () => {
     expect(formatPlanMeta(PLAN, t, { variant: "short" })).toBe(
       "Grade 7 · Math · Term 1a · Wk 1 · L2",
+    );
+  });
+
+  it("renders a Form token as 'Form N' with a two-term label", () => {
+    expect(formatPlanMeta({ ...PLAN, grade: "F2", term: "2a" }, t)).toBe(
+      "Form 2 · Math · Term 2 · Week 1 · Lesson 2 · 40 min",
     );
   });
 

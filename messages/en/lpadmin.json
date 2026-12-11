@@ -272,6 +272,7 @@
       "allGrades": "All grades",
       "allTerms": "All terms",
       "grade": "Grade {value}",
+      "form": "Form {value}",
       "term": "Term {value}"
     }
   }

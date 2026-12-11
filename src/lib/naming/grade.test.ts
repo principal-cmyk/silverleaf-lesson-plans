@@ -31,6 +31,10 @@ describe("parseGradeNum", () => {
     ["Standard 6", 6],
     ["Darasa la 3", 3],
     ["5", 5],
+    ["Form 1", 8],
+    ["F4", 11],
+    ["f2", 9],
+    ["Kidato cha 3", 10],
     [3, 3],
     [-2, -2],
   ] as const)("%s → %s", (raw, expected) => {
@@ -45,6 +49,30 @@ describe("parseGradeNum", () => {
   );
 });
 
+describe("secondary Forms", () => {
+  it("Form 1–4 are grades 8–11 with F tokens and Form labels", () => {
+    expect([8, 9, 10, 11].map(gradeToken)).toEqual(["F1", "F2", "F3", "F4"]);
+    expect([8, 11].map(gradeLabel)).toEqual(["Form 1", "Form 4"]);
+    expect(parseGradeNum("Form 5")).toBeNull();
+    expect(findGradeInText("SILVERLEAF — FORM 3 PHYSICS TERM 2")?.gradeNum).toBe(10);
+  });
+
+  it("round-trips through the filename convention", () => {
+    const name = buildFilename({ grade: "Form 2", subject: "Physics", term: "2a", week: 3, lesson: 1 });
+    expect(name).toBe("F2_Physics_T2a_W3_L1");
+    const r = parse(name);
+    expect(r.ok && [r.value.gradeNum, r.value.termOrdinal, r.value.slug]).toEqual([
+      9,
+      3,
+      "f2-physics-t2a-w3-l1",
+    ]);
+  });
+
+  it("is on the always-visible grade bar", () => {
+    expect(SCHOOL_GRADE_NUMS).toEqual(expect.arrayContaining([8, 9, 10, 11]));
+  });
+});
+
 describe("grade forms", () => {
   it("token / label / key", () => {
     expect([-2, -1, 1, 6].map(gradeToken)).toEqual(["KG1", "KG2", "G1", "G6"]);
@@ -52,9 +80,10 @@ describe("grade forms", () => {
     expect([-2, 4].map(gradeKey)).toEqual(["kg1", "g4"]);
   });
 
-  it("orders the school's grades KG1, KG2, Grade 1 … Grade 6", () => {
+  it("orders the school's grades KG1, KG2, Grade 1 … Grade 6, Form 1–4", () => {
     expect([...SCHOOL_GRADE_NUMS].sort((a, b) => a - b).map(gradeLabel)).toEqual([
       "KG1", "KG2", "Grade 1", "Grade 2", "Grade 3", "Grade 4", "Grade 5", "Grade 6",
+      "Form 1", "Form 2", "Form 3", "Form 4",
     ]);
   });
 
