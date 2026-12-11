@@ -15,6 +15,7 @@ import "server-only";
  */
 import { db } from "@/lib/db";
 import { promptParts } from "@/lib/db/schema";
+import { FIVE_E_PHASES, type SchemeFiveE } from "@/lib/sow/fiveE";
 import { buildPrompt } from "@/lib/ai/lessonPlan/buildPrompt";
 import type { SchemeMeta } from "@/lib/ai/lessonPlan/buildPrompt";
 import type { PromptPartKey } from "@/lib/ai/lessonPlan/promptDefaults";
@@ -40,6 +41,8 @@ export interface SchemeInput {
   differentiationSupport?: string;
   resources?: string;
   reflection?: string;
+  /** The scheme's own Engage/Explore/Explain/Elaborate/Evaluate detail (secondary schemes). */
+  fiveE?: SchemeFiveE;
 }
 
 /** Inputs for assembling one generation prompt. */
@@ -99,6 +102,12 @@ export function buildSchemeLesson(scheme: SchemeInput | undefined): string {
     }
   }
 
+  // The scheme's own 5E detail, one labelled line per phase, in 5E order.
+  for (const phase of FIVE_E_PHASES) {
+    const value = scheme.fiveE?.[phase]?.trim();
+    if (value) lines.push(`**5E — ${phase[0]!.toUpperCase()}${phase.slice(1)}:** ${value}`);
+  }
+
   return lines.join("\n");
 }
 
@@ -136,5 +145,6 @@ export async function assembleGeneration(
     subject,
     sourceIdx,
     repairIssues: input.repairIssues,
+    schemeFiveE: input.scheme?.fiveE,
   });
 }

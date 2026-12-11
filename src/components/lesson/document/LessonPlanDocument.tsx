@@ -4,7 +4,7 @@
  * A shared presentational component: the plan page renders it on the server,
  * but the AI Studio PreviewPane imports it into a client tree — so it must
  * stay client-safe (no `server-only` imports, no server APIs). It renders a
- * validated `StructuredLessonPlan` (AI Studio v2) as the 3-page A4 booklet
+ * validated `LessonPlan` (AI Studio v2) as the 3-page A4 booklet
  * from the Antoine renderer
  * (silverleaf-lesson-plans-antoine/visual_design/src/silverleaf-lessonplan.js —
  * an external provenance repo, not part of this codebase), field-for-field
@@ -35,8 +35,9 @@
 import type { ReactNode } from "react";
 
 import {
-  TEACHING_STAGES,
-  type StructuredLessonPlan,
+  isFiveEPlan,
+  planStages,
+  type LessonPlan,
 } from "@/lib/ai/lessonPlan/structuredSchema";
 import { keyLabel, splitExitTicket, splitSteps, type Step } from "@/lib/lesson/planText";
 import PrintButton from "./PrintButton";
@@ -55,7 +56,7 @@ function cx(...names: Array<string | false | undefined>): string {
  * component also renders pre-save Studio previews that have no DB row, so the
  * two names intentionally differ.
  */
-function pdfFileName(plan: StructuredLessonPlan): string {
+function pdfFileName(plan: LessonPlan): string {
   const id = plan.identifier;
   const slug = [id.grade, id.subject, `L${id.lesson_number}`, id.title]
     .filter(Boolean)
@@ -104,7 +105,7 @@ function Page({
 }
 
 /* ── Page 1: identifier + success criteria + knows/shows + misconceptions ──── */
-function PageOverview({ plan }: { plan: StructuredLessonPlan }) {
+function PageOverview({ plan }: { plan: LessonPlan }) {
   const id = plan.identifier;
   const term = (id.term || "").trim();
   const termLabel = term ? (/term/i.test(term) ? term : `Term ${term}`) : "";
@@ -257,8 +258,9 @@ function ExitTicket({ text }: { text: string }) {
 }
 
 /* ── Page 2: materials + the surface→deep teaching sequence ────────────────── */
-function PageTeaching({ plan }: { plan: StructuredLessonPlan }) {
-  const ts = plan.teaching_sequence;
+function PageTeaching({ plan }: { plan: LessonPlan }) {
+  const five = isFiveEPlan(plan);
+  const stages = planStages(plan);
 
   return (
     <>
@@ -267,7 +269,9 @@ function PageTeaching({ plan }: { plan: StructuredLessonPlan }) {
         <h1>
           Teaching Sequence
           <span className={styles.sub}>
-            Backwards design · the lesson climbs Surface → Deep
+            {five
+              ? "5E model · Engage → Explore → Explain → Elaborate → Evaluate"
+              : "Backwards design · the lesson climbs Surface → Deep"}
           </span>
         </h1>
       </header>
@@ -281,22 +285,29 @@ function PageTeaching({ plan }: { plan: StructuredLessonPlan }) {
             ))}
           </ul>
         </div>
-        {TEACHING_STAGES.map(({ key, label }, idx) => {
-          const s = ts[key];
-          const depthClass =
-            s.depth.toLowerCase() === "deep" ? styles.deep : styles.surface;
+        {stages.map((s, idx) => {
+          const depthClass = s.depth === "Deep" ? styles.deep : styles.surface;
           return (
-            <div key={key} className={cx(styles.stage, depthClass)}>
+            <div key={s.key} className={cx(styles.stage, depthClass)}>
               <div className={styles.sh}>
                 <span className={styles.sn}>{idx + 1}</span>
-                <h3>{label}</h3>
-                <span className={cx(styles.pill, depthClass)}>{s.depth}</span>
+                <h3>{s.label}</h3>
+                <span className={cx(styles.pill, depthClass)}>
+                  {s.minutes != null ? `${s.minutes} min` : s.depth}
+                </span>
               </div>
               <div className={styles.body}>
+                {s.studentActivity != null ? <b>Teacher</b> : null}
                 <StageText text={s.text} />
-                {s.sentence_frame ? (
+                {s.studentActivity != null ? (
+                  <>
+                    <b>Learners</b>
+                    <StageText text={s.studentActivity} />
+                  </>
+                ) : null}
+                {s.sentenceFrame ? (
                   <div className={styles.frame}>
-                    <b>Sentence frame:</b> {s.sentence_frame}
+                    <b>Sentence frame:</b> {s.sentenceFrame}
                   </div>
                 ) : null}
                 {s.checkpoint ? (
@@ -315,7 +326,7 @@ function PageTeaching({ plan }: { plan: StructuredLessonPlan }) {
 }
 
 /* ── Page 3: differentiation + close + professional layer ──────────────────── */
-function PageClose({ plan }: { plan: StructuredLessonPlan }) {
+function PageClose({ plan }: { plan: LessonPlan }) {
   const d = plan.differentiation;
   const ex = plan.conclusion_and_exit_ticket;
   const gaps = plan.meta.gaps_flagged;
@@ -433,7 +444,7 @@ export default function LessonPlanDocument({
   showPrint = false,
   fileName = pdfFileName(plan),
 }: {
-  plan: StructuredLessonPlan;
+  plan: LessonPlan;
   /** PDF name for the export (a batch ZIP names each plan's file by it). */
   fileName?: string;
   /**

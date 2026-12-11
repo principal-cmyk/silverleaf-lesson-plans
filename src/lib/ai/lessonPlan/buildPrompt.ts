@@ -10,10 +10,20 @@
  *
  * Pure module (no `server-only`, no DB, no network).
  */
+import { hasFiveE, textHasFiveE, type SchemeFiveE } from "@/lib/sow/fiveE";
+
+import {
+  FIVE_E_BLUEPRINT,
+  FIVE_E_FIDELITY,
+  FIVE_E_RULES,
+  FIVE_E_SCHEMA_NOTE,
+  fiveEPacingLine,
+} from "./fiveEPrompt";
 import {
   DEFAULT_PROMPT_PART_MAP,
   type PromptPartKey,
 } from "./promptDefaults";
+import { isFiveEGrade } from "./structuredSchema";
 
 /** Optional scheme-level pacing metadata for the generation prompt. */
 export interface SchemeMeta {
@@ -41,6 +51,8 @@ export interface BuildPromptInput {
   sourceIdx: number;
   /** Validation issues from a previous attempt — triggers a repair suffix. */
   repairIssues?: string[];
+  /** The scheme lesson's own 5E detail, when it has any (selects the 5E fidelity note). */
+  schemeFiveE?: SchemeFiveE;
 }
 
 /** The assembled system message and user prompt ready for the LLM. */
@@ -74,7 +86,7 @@ function part(
  * Build the "scheme pacing context" body from the non-empty metadata fields.
  * Returns "" when nothing is known so the section can be omitted entirely.
  */
-function formatPacingContext(meta: SchemeMeta | undefined): string {
+function formatPacingContext(meta: SchemeMeta | undefined, fiveE = false): string {
   if (!meta) return "";
   const runBits: string[] = [];
   if (meta.weeksCount != null) runBits.push(`${meta.weeksCount} weeks`);
@@ -84,7 +96,9 @@ function formatPacingContext(meta: SchemeMeta | undefined): string {
   const lines: string[] = [];
   if (runBits.length > 0) lines.push(`This scheme runs ${runBits.join(" · ")}.`);
   if (meta.totalLessons) lines.push(`Scheme total: ${meta.totalLessons}.`);
-  if (meta.lessonDurationMins != null) {
+  if (meta.lessonDurationMins != null && fiveE) {
+    lines.push(fiveEPacingLine(meta.lessonDurationMins));
+  } else if (meta.lessonDurationMins != null) {
     lines.push(
       `Plan this single lesson to fit one ${meta.lessonDurationMins}-minute period: ` +
         `size the teaching sequence (hook, I do, we do, you do) and the exit ticket to that time.`,
@@ -132,6 +146,8 @@ export const LAYOUT_SECTION =
  */
 export function buildPrompt(input: BuildPromptInput): BuiltPrompt {
   const { parts, schemeHeader, schemeLesson, grade, subject, sourceIdx, repairIssues, schemeMeta } = input;
+  // Secondary Forms (F1–F4) are planned with the 5E model, not Hook/I Do/We Do/You Do.
+  const fiveE = isFiveEGrade(grade);
 
   // System message.
   const system = part(parts, "system");
@@ -139,17 +155,25 @@ export function buildPrompt(input: BuildPromptInput): BuiltPrompt {
   // Build the user prompt from ordered sections.
   const sections: string[] = [];
 
-  // 1. Pedagogical rules.
+  // 1. Pedagogical rules. For a 5E plan the 5E section follows and wins.
   sections.push(part(parts, "rules"));
+  if (fiveE) sections.push(FIVE_E_RULES);
 
-  // 2. Blueprint exemplar.
+  // 2. Blueprint exemplar. A 5E plan keeps the primary blueprint for the shared
+  // sections (it is labelled as such) and adds the 5E teaching-sequence shape.
   sections.push(
     "=== BLUEPRINT — the worked exemplar to MATCH in shape & depth (copy the structure, NEVER the content) ===\n" +
       part(parts, "blueprint"),
   );
+  if (fiveE) {
+    sections.push(
+      "=== 5E BLUEPRINT — for `teaching_sequence` use THIS shape; ignore the blueprint's Hook / I Do / We Do / You Do stages above ===\n" +
+        FIVE_E_BLUEPRINT,
+    );
+  }
 
   // 3. Schema / output contract note.
-  sections.push(part(parts, "schema_note"));
+  sections.push(fiveE ? FIVE_E_SCHEMA_NOTE : part(parts, "schema_note"));
 
   // 4. Scheme header context.
   sections.push(
@@ -158,7 +182,7 @@ export function buildPrompt(input: BuildPromptInput): BuiltPrompt {
   );
 
   // 4b. Scheme pacing context (optional — omitted when no metadata is known).
-  const pacing = formatPacingContext(schemeMeta);
+  const pacing = formatPacingContext(schemeMeta, fiveE);
   if (pacing) {
     sections.push("=== SCHEME PACING CONTEXT ===\n" + pacing);
   }
@@ -175,7 +199,11 @@ export function buildPrompt(input: BuildPromptInput): BuiltPrompt {
   // from a sparse row, and left alone it will rebuild them from scratch and
   // discard the school's authored script. This is code, not a prompt part,
   // because it must hold regardless of how an admin has edited the parts.
-  if (isScriptedSchemeLesson(schemeLesson)) {
+  if (fiveE) {
+    if (hasFiveE(input.schemeFiveE) || textHasFiveE(schemeLesson)) {
+      sections.push(FIVE_E_FIDELITY);
+    }
+  } else if (isScriptedSchemeLesson(schemeLesson)) {
     sections.push(
       "=== SOURCE FIDELITY ===\n" +
         "This scheme lesson is already a scripted lesson: it names DOK objectives, " +

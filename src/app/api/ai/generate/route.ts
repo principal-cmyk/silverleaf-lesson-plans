@@ -27,7 +27,8 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { GENERATION_MAX_OUTPUT_TOKENS, getModel, hasApiKey } from "@/lib/ai/model";
 import { resolveGenerationModelId } from "@/lib/ai/modelSetting";
-import { generatedLessonPlanSchema } from "@/lib/ai/lessonPlan/structuredSchema";
+import type { SchemeFiveE } from "@/lib/sow/fiveE";
+import { generationSchemaFor } from "@/lib/ai/lessonPlan/structuredSchema";
 import { assembleGeneration } from "@/lib/ai/lessonPlan/assembleGeneration";
 import { loadSchemeLessonContext } from "@/lib/ai/lessonPlan/loadSchemeContext";
 import type { SchemeMeta } from "@/lib/ai/lessonPlan/buildPrompt";
@@ -115,17 +116,23 @@ export async function POST(req: Request): Promise<Response> {
   // the row here — the caller sends them (possibly edited) in `input.scheme`.
   let schemeMeta: SchemeMeta | undefined;
   let schemeHeader = input.schemeHeader;
-  if (!schemeHeader && input.schemeLessonId) {
+  // The scheme's own 5E detail (secondary schemes) is not one of the editable
+  // columns the client sends, so it is always read from the stored lesson.
+  let schemeFiveE: SchemeFiveE | undefined;
+  if (input.schemeLessonId) {
     const ctx = await loadSchemeLessonContext(input.schemeLessonId);
     if (ctx) {
-      schemeHeader = ctx.schemeHeader;
-      schemeMeta = ctx.schemeMeta;
+      schemeFiveE = ctx.schemeInput.fiveE;
+      if (!schemeHeader) {
+        schemeHeader = ctx.schemeHeader;
+        schemeMeta = ctx.schemeMeta;
+      }
     }
   }
 
   // Assemble the system + user prompt (prompt parts + scheme blob).
   const { system, prompt } = await assembleGeneration({
-    scheme: input.scheme,
+    scheme: input.scheme ? { ...input.scheme, fiveE: schemeFiveE } : input.scheme,
     schemeHeader,
     schemeMeta,
     grade: input.grade,
@@ -137,7 +144,7 @@ export async function POST(req: Request): Promise<Response> {
   // Stream the structured object.
   const result = streamObject({
     model: getModel(await resolveGenerationModelId()),
-    schema: generatedLessonPlanSchema,
+    schema: generationSchemaFor(input.grade),
     schemaName: "lesson_plan",
     schemaDescription: "A complete Tanzanian lesson plan.",
     system,

@@ -14,7 +14,7 @@
  * Pure module (no `server-only`) so the client preview and the server save
  * path share the exact same logic.
  */
-import type { StructuredLessonPlan } from "./structuredSchema";
+import type { LessonPlan } from "./structuredSchema";
 
 /** The authoritative naming coordinates the app derived for this plan. */
 export interface KnownIdentifierCtx {
@@ -32,17 +32,17 @@ export interface KnownIdentifierCtx {
 
 /** Overwrite the model-echoed identifier coordinates with the known `ctx`. */
 export function applyKnownIdentifier(
-  plan: StructuredLessonPlan,
+  plan: LessonPlan,
   ctx: KnownIdentifierCtx,
-): StructuredLessonPlan;
+): LessonPlan;
 export function applyKnownIdentifier(
-  plan: Partial<StructuredLessonPlan>,
+  plan: Partial<LessonPlan>,
   ctx: KnownIdentifierCtx,
-): Partial<StructuredLessonPlan>;
+): Partial<LessonPlan>;
 export function applyKnownIdentifier(
-  plan: Partial<StructuredLessonPlan>,
+  plan: Partial<LessonPlan>,
   ctx: KnownIdentifierCtx,
-): Partial<StructuredLessonPlan> {
+): Partial<LessonPlan> {
   if (!plan.identifier) return plan;
   return {
     ...plan,

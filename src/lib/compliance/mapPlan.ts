@@ -1,5 +1,5 @@
 /**
- * Project a StructuredLessonPlan into the official Tanzanian (NECTA/TIE-CBC)
+ * Project a LessonPlan into the official Tanzanian (NECTA/TIE-CBC)
  * bilingual lesson-plan form.
  *
  * A DETERMINISTIC re-projection of data the generator already produced: no model
@@ -30,7 +30,13 @@
  * Pure module (no React, no I/O) so the switcher can build the form client-side
  * and `mapPlan.test.ts` can assert on it directly.
  */
-import type { StructuredLessonPlan } from "@/lib/ai/lessonPlan/structuredSchema";
+import {
+  isFiveEPlan,
+  type FiveELessonPlan,
+  type FiveEStage,
+  type LessonPlan,
+  type PrimaryLessonPlan,
+} from "@/lib/ai/lessonPlan/structuredSchema";
 import { exitTicketLines, stepLines } from "@/lib/lesson/planText";
 import { gradeLabel, parseGradeNum } from "@/lib/naming/grade";
 
@@ -86,16 +92,74 @@ function headed(name: string, text: string): string[] {
   return [`${name} — ${first}`, ...rest];
 }
 
-export function toComplianceForm(
-  plan: StructuredLessonPlan,
-  durationMinutes: number | null,
-): ComplianceForm {
-  const id = plan.identifier;
-  const ts = plan.teaching_sequence;
-  const className = gradeClassName(id.grade);
-  const minutes = durationMinutes ?? DEFAULT_DURATION_MINUTES;
+/** The closing TATHMINI row, shared by both formats. */
+function assessmentStep(plan: LessonPlan, time: string): ComplianceStepRow {
+  return {
+    step: "TATHMINI / ASSESSMENT",
+    time,
+    teaching: [`Administers the exit ticket; records evidence (${plan.assessment_method})`],
+    learning: exitTicketLines(plan.conclusion_and_exit_ticket.exit_ticket),
+    testing: [plan.conclusion_and_exit_ticket.understanding],
+  };
+}
 
-  const steps: ComplianceStepRow[] = [
+/** "10 minutes" for a 5E step, or "" when no time is known. */
+function minutesLabel(n: number): string {
+  return n > 0 ? `${n} minutes` : "";
+}
+
+/**
+ * A 5E plan filled into the form's four official steps. The form is the
+ * government's and has no 5E rows, so the phases are filed where they belong:
+ * Engage → Introduction, Explore + Explain → Competence development,
+ * Elaborate → Design, Evaluate → Assessment. Each phase is headed with its own
+ * name, and (unlike a primary plan) the learners' column holds what the plan
+ * actually says learners do.
+ */
+function fiveESteps(plan: FiveELessonPlan): ComplianceStepRow[] {
+  const { engage, explore, explain, elaborate, evaluate } = plan.teaching_sequence;
+  const learnerLines = (name: string, st: FiveEStage) => headed(name, st.student_activity);
+  return [
+    {
+      step: "UTANGULIZI / INTRODUCTION",
+      time: minutesLabel(engage.minutes),
+      teaching: headed("Engage", engage.text),
+      learning: learnerLines("Engage", engage),
+      testing: [engage.checkpoint],
+    },
+    {
+      step: "KUENDELEZA UJENZI WA UMAHIRI / COMPETENCE DEVELOPMENT",
+      time: minutesLabel(explore.minutes + explain.minutes),
+      teaching: [...headed("Explore", explore.text), ...headed("Explain", explain.text)],
+      learning: [...learnerLines("Explore", explore), ...learnerLines("Explain", explain)],
+      testing: [join([explore.checkpoint, explain.checkpoint], "  |  ")],
+    },
+    {
+      step: "KUBUNI / DESIGN",
+      time: minutesLabel(elaborate.minutes),
+      teaching: headed("Elaborate", elaborate.text),
+      learning: learnerLines("Elaborate", elaborate),
+      testing: [elaborate.checkpoint],
+    },
+    {
+      ...assessmentStep(plan, minutesLabel(evaluate.minutes)),
+      teaching: [
+        ...headed("Evaluate", evaluate.text),
+        `Records evidence (${plan.assessment_method})`,
+      ],
+      learning: [
+        ...headed("Evaluate", evaluate.student_activity),
+        ...exitTicketLines(plan.conclusion_and_exit_ticket.exit_ticket),
+      ],
+      testing: [evaluate.checkpoint, plan.conclusion_and_exit_ticket.understanding],
+    },
+  ];
+}
+
+/** A primary plan (Hook / I Do / We Do / You Do) filled into the form. */
+function primarySteps(plan: PrimaryLessonPlan): ComplianceStepRow[] {
+  const ts = plan.teaching_sequence;
+  return [
     {
       step: "UTANGULIZI / INTRODUCTION",
       time: "",
@@ -129,16 +193,19 @@ export function toComplianceForm(
       ],
       testing: [ts.you_do.checkpoint],
     },
-    {
-      step: "TATHMINI / ASSESSMENT",
-      time: "",
-      teaching: [
-        `Administers the exit ticket; records evidence (${plan.assessment_method})`,
-      ],
-      learning: exitTicketLines(plan.conclusion_and_exit_ticket.exit_ticket),
-      testing: [plan.conclusion_and_exit_ticket.understanding],
-    },
+    assessmentStep(plan, ""),
   ];
+}
+
+export function toComplianceForm(
+  plan: LessonPlan,
+  durationMinutes: number | null,
+): ComplianceForm {
+  const id = plan.identifier;
+  const className = gradeClassName(id.grade);
+  const minutes = durationMinutes ?? DEFAULT_DURATION_MINUTES;
+
+  const steps = isFiveEPlan(plan) ? fiveESteps(plan) : primarySteps(plan);
 
   return {
     schoolName: SCHOOL_NAME,

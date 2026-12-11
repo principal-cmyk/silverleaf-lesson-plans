@@ -2,7 +2,7 @@
  * The official Tanzanian (NECTA/TIE-CBC) bilingual lesson-plan form, as a view
  * model.
  *
- * This is the shape `mapPlan.ts` projects a `StructuredLessonPlan` into and
+ * This is the shape `mapPlan.ts` projects a `LessonPlan` into and
  * `ComplianceDocument.tsx` renders. It carries only the values that get FILLED:
  * the form's own bilingual labels live in the component, because they are the
  * government's form text rather than app chrome (they print in Kiswahili and

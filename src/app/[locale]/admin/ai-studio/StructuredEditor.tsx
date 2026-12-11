@@ -2,7 +2,7 @@
 
 /**
  * StructuredEditor — a collapsible editor for correcting key fields of the
- * generated `StructuredLessonPlan` draft. Edits are reflected live in the
+ * generated `LessonPlan` draft. Edits are reflected live in the
  * branded preview. Array fields (success_criteria, knows, shows, materials,
  * teacher_reflection) are edited as newline-delimited textareas; each teaching
  * stage exposes its text + checkpoint; differentiation tiers and the assessment
@@ -13,12 +13,11 @@
  */
 import { useTranslations } from "next-intl";
 
-import { TEACHING_STAGES } from "@/lib/ai/lessonPlan/structuredSchema";
+import { FIVE_E_STAGES, TEACHING_STAGES, isFiveEGrade } from "@/lib/ai/lessonPlan/structuredSchema";
 
 import type { Draft } from "./types";
 import styles from "./Studio.module.css";
 
-type StageKey = (typeof TEACHING_STAGES)[number]["key"];
 
 function linesToArray(text: string): string[] {
   return text
@@ -41,15 +40,22 @@ export default function StructuredEditor({
       identifier: { ...(draft.identifier ?? ({} as never)), title },
     });
 
-  const setStage = (key: StageKey, field: "text" | "checkpoint", value: string) => {
-    const seq = draft.teaching_sequence ?? ({} as NonNullable<Draft["teaching_sequence"]>);
-    const stage = (seq[key] ?? {}) as Record<string, unknown>;
-    onPatch({
-      teaching_sequence: {
-        ...seq,
-        [key]: { ...stage, [field]: value },
-      } as NonNullable<Draft["teaching_sequence"]>,
-    });
+  // Secondary Forms are written in the 5E format; everything else in the primary one.
+  const five =
+    draft.teaching_sequence?.engage != null ||
+    isFiveEGrade(draft.identifier?.grade ?? draft.meta?.grade);
+  const stageList: ReadonlyArray<{ key: string; label: string }> = five
+    ? FIVE_E_STAGES
+    : TEACHING_STAGES;
+
+  const setStage = (
+    key: string,
+    field: "text" | "student_activity" | "checkpoint",
+    value: string,
+  ) => {
+    const seq = draft.teaching_sequence ?? {};
+    const stage = seq[key] ?? {};
+    onPatch({ teaching_sequence: { ...seq, [key]: { ...stage, [field]: value } } });
   };
 
   const setDiff = (
@@ -101,8 +107,10 @@ export default function StructuredEditor({
           ))}
 
           {/* Teaching stages */}
-          {TEACHING_STAGES.map(({ key, label }) => {
-            const stage = draft.teaching_sequence?.[key];
+          {stageList.map(({ key, label }) => {
+            const stage = draft.teaching_sequence?.[key] as
+              | { text?: string; student_activity?: string; checkpoint?: string }
+              | undefined;
             return (
               <div key={key} className={styles.editorStage}>
                 <span className={styles.editorStageTitle}>{label}</span>
@@ -115,6 +123,17 @@ export default function StructuredEditor({
                     onChange={(e) => setStage(key, "text", e.target.value)}
                   />
                 </div>
+                {five ? (
+                  <div className={styles.field}>
+                    <label className={styles.label}>{t("editor.studentActivity")}</label>
+                    <textarea
+                      className={styles.textarea}
+                      rows={2}
+                      value={stage?.student_activity ?? ""}
+                      onChange={(e) => setStage(key, "student_activity", e.target.value)}
+                    />
+                  </div>
+                ) : null}
                 <div className={styles.field}>
                   <label className={styles.label}>{t("editor.checkpoint")}</label>
                   <textarea

@@ -58,7 +58,7 @@ export const lessonPlans = pgTable(
     objectives: jsonb("objectives").$type<string[]>(),
     durationMinutes: integer("duration_minutes"),
     contentMarkdown: text("content_markdown").notNull(),
-    /** Optional structured body. Holds the AI Studio v2 StructuredLessonPlan. */
+    /** Optional structured body. Holds the AI Studio v2 LessonPlan. */
     contentJson: jsonb("content_json"),
     status: text("status").$type<PlanStatus>().notNull().default("published"),
     source: text("source").$type<PlanSource>().notNull().default("import"),

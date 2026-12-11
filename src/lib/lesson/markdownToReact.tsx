@@ -10,7 +10,7 @@
  * plain text by design.
  *
  * This is what teachers see whenever `content_json` does not parse as a
- * `StructuredLessonPlan` (see src/app/[locale]/plans/[slug]/page.tsx), so it
+ * `LessonPlan` (see src/app/[locale]/plans/[slug]/page.tsx), so it
  * must at minimum render the writer's own dialect without visible markers.
  *
  * Pure module (no `server-only`, no DB) so it is unit-testable; class names

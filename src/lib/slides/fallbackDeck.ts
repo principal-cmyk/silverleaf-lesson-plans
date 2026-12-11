@@ -8,7 +8,7 @@
  * visuals, and the instructions and teacher's script are the plan's own
  * sentences. The AI deck is the real one.
  */
-import type { StructuredLessonPlan } from "@/lib/ai/lessonPlan/structuredSchema";
+import { isFiveEPlan, planStages, type LessonPlan } from "@/lib/ai/lessonPlan/structuredSchema";
 
 import { NO_VISUAL, type QuestionAnswer, type ScriptLine, type SlideDeck } from "./deckSchema";
 import type { DeckLanguage } from "./labels";
@@ -91,9 +91,9 @@ const SW_WORDS = new Set(["na", "ya", "wa", "kwa", "ni", "za", "la", "kwamba", "
 const EN_WORDS = new Set(["the", "and", "of", "to", "is", "a", "in", "that", "with", "then"]);
 
 /** Is the plan written in Kiswahili? Decided by its teaching text, not its subject. */
-export function planLanguage(plan: StructuredLessonPlan): DeckLanguage {
-  const seq = plan.teaching_sequence;
-  const words = [seq.introduction_hook.text, seq.i_do.text, seq.we_do.text, seq.you_do.text]
+export function planLanguage(plan: LessonPlan): DeckLanguage {
+  const words = planStages(plan)
+    .map((st) => st.text)
     .join(" ")
     .toLowerCase()
     .split(/[^a-z]+/);
@@ -135,15 +135,36 @@ const open = (question: string): QuestionAnswer => ({
   answer: "",
 });
 
+type SlideStage = { text: string; sentence_frame: string; checkpoint: string };
+
+/**
+ * The deck has four teaching slots (hook, I do, we do, you do) followed by the
+ * exit ticket. A 5E plan fills them in order — Engage, Explore, Explain,
+ * Elaborate — and Evaluate takes the exit-ticket slot; only the headings change.
+ */
+function slideSequence(plan: LessonPlan): {
+  introduction_hook: SlideStage;
+  i_do: SlideStage;
+  we_do: SlideStage;
+  you_do: SlideStage;
+} {
+  if (!isFiveEPlan(plan)) return plan.teaching_sequence;
+  const { engage, explore, explain, elaborate } = plan.teaching_sequence;
+  return { introduction_hook: engage, i_do: explore, we_do: explain, you_do: elaborate };
+}
+
 /** The plan as a lesson deck, without a model call. */
 export function fallbackDeck(
-  plan: StructuredLessonPlan,
+  plan: LessonPlan,
   lessonMinutes: number = DEFAULT_LESSON_MINUTES,
 ): SlideDeck {
   const lang = planLanguage(plan);
-  const h = HEADINGS[lang];
+  const five = isFiveEPlan(plan);
+  const h = five
+    ? { ...HEADINGS[lang], hook: "Engage", iDo: "Explore", weDo: "Explain", youDo: "Elaborate", exit: "Evaluate" }
+    : HEADINGS[lang];
   const id = plan.identifier;
-  const seq = plan.teaching_sequence;
+  const seq = slideSequence(plan);
   const t = defaultTimings(lessonMinutes);
   const subheading = [id.grade, id.subject, id.lesson_number && `L${id.lesson_number}`]
     .filter(Boolean)

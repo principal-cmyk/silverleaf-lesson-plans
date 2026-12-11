@@ -10,30 +10,26 @@
  */
 import { keyLabel, splitExitTicket, stepLines } from "@/lib/lesson/planText";
 
-import { TEACHING_STAGES, type StructuredLessonPlan } from "./structuredSchema";
-
-/** Labels for the teaching stages, indexed by stage key. */
-const STAGE_LABEL_MAP: Record<string, string> = Object.fromEntries(
-  TEACHING_STAGES.map(({ key, label }) => [key, label]),
-);
+import { planStages, type LessonPlan, type StageView } from "./structuredSchema";
 
 /** Render a flat array of strings as a Markdown bullet list. */
 function bullets(items: string[]): string {
   return items.map((x) => `- ${x}`).join("\n");
 }
 
-/** Render a single teaching stage section. */
-function renderStage(
-  key: string,
-  stage: { depth: string; text: string; sentence_frame: string; checkpoint: string },
-): string {
-  const label = STAGE_LABEL_MAP[key] ?? key;
+/** Render a single teaching stage section (primary or 5E). */
+function renderStage(stage: StageView): string {
   // One step per line (`planText`), so the steps do not run together.
   const [first = "", ...rest] = stepLines(stage.text);
   const body = rest.length > 0 ? `${first}\n\n${bullets(rest)}` : first;
+  const heading = stage.minutes != null ? `${stage.label} (${stage.minutes} min)` : `${stage.label} (${stage.depth})`;
+  const learners =
+    stage.studentActivity != null
+      ? `\n**Learners:**\n\n${bullets(stepLines(stage.studentActivity))}\n`
+      : "";
   return (
-    `### ${label} (${stage.depth})\n${body}\n\n` +
-    `- *Sentence frame:* ${stage.sentence_frame}\n` +
+    `### ${heading}\n${stage.studentActivity != null ? "**Teacher:** " : ""}${body}\n${learners}\n` +
+    `- *Sentence frame:* ${stage.sentenceFrame}\n` +
     `- *Checkpoint (assessment):* ${stage.checkpoint}\n`
   );
 }
@@ -62,9 +58,8 @@ function renderExitTicket(text: string): string {
  *
  * Mirrors `to_markdown()` in render_md.py.
  */
-export function renderLessonMarkdown(plan: StructuredLessonPlan): string {
+export function renderLessonMarkdown(plan: LessonPlan): string {
   const idn = plan.identifier;
-  const ts = plan.teaching_sequence;
   const d = plan.differentiation;
   const ex = plan.conclusion_and_exit_ticket;
 
@@ -80,9 +75,7 @@ export function renderLessonMarkdown(plan: StructuredLessonPlan): string {
         ? bullets(links)
         : "_(none suggested)_";
 
-  const teachingSequenceBlock = TEACHING_STAGES
-    .map(({ key }) => renderStage(key, ts[key]))
-    .join("\n");
+  const teachingSequenceBlock = planStages(plan).map(renderStage).join("\n");
 
   return `# ${idn.title}
 ${idn.grade} · ${idn.subject} · ${idn.week} · Lesson ${idn.lesson_number}   ·   Main competence ${idn.main_competence} · Specific competence ${idn.specific_competence}

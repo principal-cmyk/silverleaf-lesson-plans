@@ -18,6 +18,13 @@ import { structuredLessonPlanSchema } from "@/lib/ai/lessonPlan/structuredSchema
 import type { Draft } from "./types";
 import styles from "./Studio.module.css";
 
+/** The first model-written teaching text so far (I Do for primary, Explore for 5E). */
+function firstStageText(draft: Draft): string | undefined {
+  const seq = draft.teaching_sequence;
+  const stage = seq?.i_do ?? seq?.explore;
+  return typeof stage?.text === "string" && stage.text ? stage.text : undefined;
+}
+
 export default function PreviewPane({
   draft,
   isStreaming,
@@ -93,11 +100,8 @@ export default function PreviewPane({
           {draft.knows && draft.knows.length > 0 && (
             <Section title={t("preview.sectionKnows")} body={draft.knows.join(" · ")} />
           )}
-          {draft.teaching_sequence?.i_do?.text && (
-            <Section
-              title={t("preview.sectionTeaching")}
-              body={draft.teaching_sequence.i_do.text}
-            />
+          {firstStageText(draft) && (
+            <Section title={t("preview.sectionTeaching")} body={firstStageText(draft)!} />
           )}
         </div>
       )}

@@ -9,7 +9,7 @@
  * teacher's words for every slide — all on the plan's objectives, at its grade,
  * in its language, laid on a minute-by-minute timeline.
  */
-import type { StructuredLessonPlan } from "@/lib/ai/lessonPlan/structuredSchema";
+import type { LessonPlan } from "@/lib/ai/lessonPlan/structuredSchema";
 
 import { defaultTimings, planLanguage } from "./fallbackDeck";
 
@@ -64,7 +64,7 @@ STRUCTURE AND TIMING (minutes from the start of the lesson)
 
 /** The user prompt: the plan as JSON, its language, and the lesson length. */
 export function buildSlidesPrompt(
-  plan: StructuredLessonPlan,
+  plan: LessonPlan,
   lessonMinutes: number,
 ): { system: string; prompt: string } {
   const lang = planLanguage(plan) === "sw" ? 'Kiswahili (language: "sw")' : 'English (language: "en")';

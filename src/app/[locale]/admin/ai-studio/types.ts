@@ -9,14 +9,17 @@
  * column set for the schemes admin (schemes/LessonEditForm) — extend it here
  * and every column-driven form/label stays in sync.
  */
-import type { StructuredLessonPlan } from "@/lib/ai/lessonPlan/structuredSchema";
+import type { LessonPlan } from "@/lib/ai/lessonPlan/structuredSchema";
 
 /**
  * A possibly-incomplete structured plan, as accumulated from the generation
  * stream and edited in the studio. Shared by the studio client, the preview
  * pane, and the structured editor so all three agree on the draft shape.
  */
-export type Draft = Partial<StructuredLessonPlan>;
+export type Draft = Partial<Omit<LessonPlan, "teaching_sequence">> & {
+  /** Primary stages (introduction_hook…you_do) or 5E phases (engage…evaluate), partly filled. */
+  teaching_sequence?: Record<string, Record<string, unknown> | undefined>;
+};
 
 /** The 10 editable SOW lesson columns the generator consumes. */
 export interface LessonColumns {

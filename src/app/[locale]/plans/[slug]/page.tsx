@@ -79,7 +79,7 @@ export default async function PlanDetailPage({
 
   const objectives = toStringArray(plan.objectives);
 
-  // AI Studio v2: when the stored content_json is a valid StructuredLessonPlan,
+  // AI Studio v2: when the stored content_json is a valid LessonPlan,
   // offer both projections of it — the branded document and the official
   // government form; otherwise fall back to the safe markdown body. safeParse
   // never throws, so malformed/absent JSON simply degrades.

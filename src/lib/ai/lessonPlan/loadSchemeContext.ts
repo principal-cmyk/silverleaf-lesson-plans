@@ -15,6 +15,7 @@ import { eq } from "drizzle-orm";
 
 import { db } from "@/lib/db";
 import { schemesOfWork, sowLessons } from "@/lib/db/schema";
+import { fiveEFromRawCells } from "@/lib/sow/fiveE";
 import { formatSchemeHeader } from "@/lib/sow/types";
 
 import type { SchemeInput } from "./assembleGeneration";
@@ -111,6 +112,7 @@ export async function loadSchemeLessonContext(
     differentiationSupport: lesson.differentiationSupport ?? undefined,
     resources: lesson.resources ?? undefined,
     reflection: lesson.reflection ?? undefined,
+    fiveE: fiveEFromRawCells(lesson.rawCells),
   };
 
   return {

@@ -50,6 +50,15 @@ npm run typecheck && npm run lint && npm run test
   produces a form the school cannot file (`ComplianceDocument.test.tsx` guards
   every label). The form is also **landscape** A4 — that is why `PrintButton`
   takes an `orientation`; portrait squeezes 297mm onto 210mm.
+- **Secondary (Form 1–4 = `F1`–`F4`) plans use the 5E model, not Hook/I Do/We Do/You Do.**
+  `structuredLessonPlanSchema` is a union; the two formats are told apart by the keys of
+  `teaching_sequence` (`engage…evaluate` vs `introduction_hook…you_do`), so old plans
+  still parse. Code that handles both takes `LessonPlan` and iterates `planStages()`;
+  `StructuredLessonPlan` is still the primary-only type. The 5E prompt is code
+  (`ai/lessonPlan/fiveEPrompt.ts`), not an editable prompt part. A scheme's own
+  Engage/Explore/… columns stay in `sow_lessons.raw_cells` (the parser deliberately
+  does not fold them into standard columns) and are read back by `sow/fiveE.ts`. The
+  government form has no 5E rows, so phases are filed under its four official steps.
 - **Teachers cannot download the branded document** — `LessonPlanDocument`'s
   `showPrint` defaults to `false` and only the AI Studio preview opts in. What
   a teacher downloads is the government form.

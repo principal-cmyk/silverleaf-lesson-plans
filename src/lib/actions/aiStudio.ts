@@ -3,7 +3,7 @@
 /**
  * AI Studio server actions — persist AI-generated lesson plans.
  *
- * Admin-only. `savePlanStructured` accepts a `StructuredLessonPlan` (the
+ * Admin-only. `savePlanStructured` accepts a `LessonPlan` (the
  * schema produced by AI Studio v2) alongside explicit naming context that the
  * structured plan alone cannot always supply unambiguously. It derives the
  * canonical filename/slug from the naming fields, builds the FTS blob, inserts
@@ -24,7 +24,7 @@ import {
 } from "@/lib/db/schema";
 import { resolveGenerationModelId } from "@/lib/ai/modelSetting";
 import { TERM_VALUES } from "@/lib/naming/constants";
-import type { StructuredLessonPlan } from "@/lib/ai/lessonPlan/structuredSchema";
+import type { LessonPlan } from "@/lib/ai/lessonPlan/structuredSchema";
 import { applyKnownIdentifier } from "@/lib/ai/lessonPlan/identifier";
 import { validateLessonPlan } from "@/lib/ai/lessonPlan/validate";
 import { findResourceLinks } from "@/lib/ai/resources/findLinks";
@@ -137,7 +137,7 @@ export interface SavePlanStructuredOpts {
 }
 
 /**
- * Persist a v2 structured plan (`StructuredLessonPlan`) as a `lesson_plans`
+ * Persist a v2 structured plan (`LessonPlan`) as a `lesson_plans`
  * row plus an `ai_generations` audit row.
  *
  *  - runs `validateLessonPlan` before inserting (unless `ignoreValidation`);
@@ -153,7 +153,7 @@ export interface SavePlanStructuredOpts {
  * @param opts   `publish` / `ignoreValidation` flags.
  */
 export async function savePlanStructured(
-  plan: StructuredLessonPlan,
+  plan: LessonPlan,
   ctx: SavePlanStructuredCtx,
   opts?: SavePlanStructuredOpts,
 ): Promise<SavePlanResult> {
@@ -220,7 +220,7 @@ export async function savePlanStructured(
   // server-side search (which checks each URL loads) may populate them, and a
   // failed search just means a plan without links.
   const links = await findResourceLinks(identified);
-  const normalizedPlan: StructuredLessonPlan = {
+  const normalizedPlan: LessonPlan = {
     ...identified,
     resource_links: links.length > 0 ? links : undefined,
   };

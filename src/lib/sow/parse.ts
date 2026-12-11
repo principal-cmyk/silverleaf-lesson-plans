@@ -44,6 +44,7 @@ import { findGradeInText, gradeLabel, normalizeGradeLabel } from "@/lib/naming/g
 import mammoth from "mammoth";
 import Papa from "papaparse";
 
+import { fiveEPhaseForHeader } from "./fiveE";
 import {
   emptySchemeHeaderContext,
   type SchemeHeaderContext,
@@ -127,7 +128,7 @@ const FIELD_RULES: ReadonlyArray<{
 }> = [
   { field: "specificCompetence", re: /specific competence|umahiri mahususi/i },
   { field: "lessonObjective", re: /objective|lengo la somo/i },
-  { field: "knowledgeAndSkills", re: /knowledge|skills?|maarifa/i },
+  { field: "knowledgeAndSkills", re: /knowledge|skills?|maarifa|\bknows\b/i },
   { field: "assessmentEvidence", re: /assessment|evidence|tathmini|ushahidi/i },
   { field: "learningActivities", re: /learning activit|sample.*activit|shughuli za/i },
   { field: "mainActivity", re: /main activit|shughuli ya/i },
@@ -159,6 +160,10 @@ function cleanCell(raw: string): string {
 function fieldForHeader(
   header: string,
 ): (typeof FIELD_RULES)[number]["field"] | null {
+  // A 5E phase column ("Explore", "Elaborate – learning activities") keeps its
+  // own cell in rawCells rather than being folded into a standard column; the
+  // generator reads it back from there (`fiveEFromRawCells`).
+  if (fiveEPhaseForHeader(header)) return null;
   for (const rule of FIELD_RULES) {
     if (rule.re.test(header)) return rule.field;
   }

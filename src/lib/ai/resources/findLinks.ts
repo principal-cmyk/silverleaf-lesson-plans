@@ -13,7 +13,7 @@ import "server-only";
 import { generateObject } from "ai";
 import { z } from "zod";
 
-import type { ResourceLink, StructuredLessonPlan } from "@/lib/ai/lessonPlan/structuredSchema";
+import type { ResourceLink, LessonPlan } from "@/lib/ai/lessonPlan/structuredSchema";
 import { getModel, hasApiKey } from "@/lib/ai/model";
 import { resolveGenerationModelId } from "@/lib/ai/modelSetting";
 import { env } from "@/lib/env";
@@ -133,7 +133,7 @@ export async function verifyLink(
   }
 }
 
-function topicLines(plan: StructuredLessonPlan): string[] {
+function topicLines(plan: LessonPlan): string[] {
   const idn = plan.identifier;
   return [
     `Lesson: ${idn.title} (${idn.grade} ${idn.subject}, Tanzania).`,
@@ -154,7 +154,7 @@ const SAFETY =
   "Only cite pages that exist and suit young pupils: no adult, advert-heavy or off-topic sites.";
 
 /** Search 1: videos first, English for English-medium lessons, Tanzanian a bonus. */
-function tanzaniaQuery(plan: StructuredLessonPlan): string {
+function tanzaniaQuery(plan: LessonPlan): string {
   return [
     ...topicLines(plan),
     languageRule(plan.identifier.subject),
@@ -168,7 +168,7 @@ function tanzaniaQuery(plan: StructuredLessonPlan): string {
 }
 
 /** Search 2: the preferred providers that suit this grade and subject. */
-function providerQuery(plan: StructuredLessonPlan, suited: Provider[]): string {
+function providerQuery(plan: LessonPlan, suited: Provider[]): string {
   return [
     ...topicLines(plan),
     languageRule(plan.identifier.subject),
@@ -183,7 +183,7 @@ function providerQuery(plan: StructuredLessonPlan, suited: Provider[]): string {
 }
 
 /** Search 3+: one dedicated search per lead provider, so Khan Academy etc. can surface. */
-function oneProviderQuery(plan: StructuredLessonPlan, p: Provider): string {
+function oneProviderQuery(plan: LessonPlan, p: Provider): string {
   return [
     ...topicLines(plan),
     languageRule(plan.identifier.subject),
@@ -234,7 +234,7 @@ const JUDGE_TOP = 12;
  * everything) so a judging hiccup never costs a plan its links.
  */
 async function keepRelevant<T extends { url: string; title: string; host: string }>(
-  plan: StructuredLessonPlan,
+  plan: LessonPlan,
   ranked: T[],
 ): Promise<T[]> {
   const top = ranked.slice(0, JUDGE_TOP);
@@ -268,7 +268,7 @@ async function keepRelevant<T extends { url: string; title: string; host: string
 }
 
 /** Search, filter, verify, rank, cap. Never throws. */
-export async function findResourceLinks(plan: StructuredLessonPlan): Promise<ResourceLink[]> {
+export async function findResourceLinks(plan: LessonPlan): Promise<ResourceLink[]> {
   if (!hasApiKey()) return [];
   try {
     const idn = plan.identifier;

@@ -13,7 +13,7 @@
  * support and challenge — rides along on the slides where the teacher needs
  * it, for the presenter view and speaker notes.
  */
-import type { ResourceLink, StructuredLessonPlan } from "@/lib/ai/lessonPlan/structuredSchema";
+import type { ResourceLink, LessonPlan } from "@/lib/ai/lessonPlan/structuredSchema";
 
 import { NO_VISUAL, type QuestionAnswer, type ScriptLine, type SlideDeck, type Visual } from "./deckSchema";
 import type { Phase } from "./labels";
@@ -353,7 +353,7 @@ export function hasVisual(visual: Visual): boolean {
 }
 
 /** The plan's teacher-only extras, for the presenter view and notes. */
-export function teacherExtras(plan: StructuredLessonPlan): TeacherExtras {
+export function teacherExtras(plan: LessonPlan): TeacherExtras {
   return {
     misconceptions: plan.misconceptions.map((m) => ({
       misconception: m.misconception,

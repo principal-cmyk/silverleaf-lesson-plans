@@ -18,13 +18,13 @@
  * Pure module (no React, no `server-only`) so the client can import it and
  * vitest can exercise it directly.
  */
-import type { StructuredLessonPlan } from "./structuredSchema";
+import type { LessonPlan } from "./structuredSchema";
 
-export function parsePartial(text: string): Partial<StructuredLessonPlan> | null {
+export function parsePartial(text: string): Partial<LessonPlan> | null {
   const trimmed = text.trim();
   if (!trimmed) return null;
   try {
-    return JSON.parse(trimmed) as Partial<StructuredLessonPlan>;
+    return JSON.parse(trimmed) as Partial<LessonPlan>;
   } catch {
     /* repair below */
   }
@@ -55,7 +55,7 @@ export function parsePartial(text: string): Partial<StructuredLessonPlan> | null
   repaired = repaired.replace(/,\s*$/, "");
   while (stack.length) repaired += stack.pop();
   try {
-    return JSON.parse(repaired) as Partial<StructuredLessonPlan>;
+    return JSON.parse(repaired) as Partial<LessonPlan>;
   } catch {
     return null;
   }

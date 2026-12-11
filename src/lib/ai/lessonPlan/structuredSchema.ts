@@ -27,6 +27,8 @@
  */
 import { z } from "zod";
 
+import { isFormGrade, parseGradeNum } from "@/lib/naming/grade";
+
 /** A teaching stage with a fixed depth so the climb cannot be mislabelled. */
 function stage<D extends "Surface" | "Deep">(depth: D) {
   return z.object({
@@ -55,7 +57,8 @@ export const resourceLinkSchema = z.object({
 });
 export type ResourceLink = z.infer<typeof resourceLinkSchema>;
 
-export const structuredLessonPlanSchema = z.object({
+/** Everything in a plan except how the lesson is taught (shared by both formats). */
+const planEnvelope = {
   /** Thin identifier — just enough to know which lesson this is. */
   identifier: z.object({
     title: z.string(),
@@ -86,13 +89,9 @@ export const structuredLessonPlanSchema = z.object({
     )
     .min(1),
   materials_and_prep: z.array(z.string()).min(1),
-  /** Backwards-designed climb: surface (hook, i_do) → deep (we_do, you_do). */
-  teaching_sequence: z.object({
-    introduction_hook: stage("Surface"),
-    i_do: stage("Surface"),
-    we_do: stage("Deep"),
-    you_do: stage("Deep"),
-  }),
+};
+
+const planTail = {
   /** Suggestions, not requirements; no "core"; digital is one conditional idea. */
   differentiation: z.object({
     remedial: z.string(),
@@ -119,22 +118,105 @@ export const structuredLessonPlanSchema = z.object({
   }),
   /** Verified web links added after generation (see `resourceLinkSchema`). */
   resource_links: z.array(resourceLinkSchema).optional(),
-});
+};
 
-/** What the lesson model is asked for: everything except the links it cannot verify. */
-export const generatedLessonPlanSchema = structuredLessonPlanSchema.omit({
-  resource_links: true,
+/** Primary (KG–Grade 6) plan: Hook → I Do → We Do → You Do. */
+const primaryPlanSchema = z.object({
+  ...planEnvelope,
+  /** Backwards-designed climb: surface (hook, i_do) → deep (we_do, you_do). */
+  teaching_sequence: z.object({
+    introduction_hook: stage("Surface"),
+    i_do: stage("Surface"),
+    we_do: stage("Deep"),
+    you_do: stage("Deep"),
+  }),
+  ...planTail,
 });
-
-/** The canonical structured lesson plan produced by AI Studio v2. */
-export type StructuredLessonPlan = z.infer<typeof structuredLessonPlanSchema>;
 
 /**
- * A single teaching stage (introduction_hook | i_do | we_do | you_do) — the
- * union of the Surface and Deep variants, so `depth` is `"Surface" | "Deep"`.
+ * One phase of the 5E model (secondary Form 1–4). Unlike a primary stage it
+ * records BOTH sides of the classroom — what the teacher does (`text`) and what
+ * the learners do (`student_activity`) — and its length in minutes.
+ */
+function fiveEStage() {
+  return z.object({
+    /** Minutes this phase takes within the lesson period. */
+    minutes: z.number().int().min(1),
+    /** What the TEACHER does/says in this phase (one "- " line per step). */
+    text: z.string().min(1),
+    /** What the LEARNERS do in this phase (one "- " line per step). */
+    student_activity: z.string().min(1),
+    /** Optional sentence frame learners use. */
+    sentence_frame: z.string(),
+    /** The check-for-understanding question for THIS phase. */
+    checkpoint: z.string().min(1),
+  });
+}
+
+/** Secondary (Form 1–4) plan: the 5E model, Engage → Explore → Explain → Elaborate → Evaluate. */
+const fiveEPlanSchema = z.object({
+  ...planEnvelope,
+  teaching_sequence: z.object({
+    engage: fiveEStage(),
+    explore: fiveEStage(),
+    explain: fiveEStage(),
+    elaborate: fiveEStage(),
+    evaluate: fiveEStage(),
+  }),
+  ...planTail,
+});
+
+/**
+ * A stored plan: primary or 5E. They are told apart by the keys of
+ * `teaching_sequence`, so every plan saved before the 5E format existed still
+ * parses (as primary) without a migration.
+ */
+export const structuredLessonPlanSchema = z.union([primaryPlanSchema, fiveEPlanSchema]);
+
+/** What the lesson model is asked for: everything except the links it cannot verify. */
+export const generatedPrimaryPlanSchema = primaryPlanSchema.omit({ resource_links: true });
+export const generatedFiveEPlanSchema = fiveEPlanSchema.omit({ resource_links: true });
+/** Back-compat name: the primary generation schema. */
+export const generatedLessonPlanSchema = generatedPrimaryPlanSchema;
+
+/**
+ * The generation schema for a grade token: secondary Forms (F1–F4) are
+ * generated in the 5E format, everything else in the primary format.
+ */
+export function generationSchemaFor(grade: string) {
+  return isFiveEGrade(grade) ? generatedFiveEPlanSchema : generatedPrimaryPlanSchema;
+}
+
+/** Is this grade token / label a secondary Form ("F1", "Form 2")? These use the 5E format. */
+export function isFiveEGrade(grade: string | number | null | undefined): boolean {
+  return isFormGrade(parseGradeNum(grade));
+}
+
+/** A plan in either format — what `structuredLessonPlanSchema` parses. */
+export type LessonPlan = z.infer<typeof structuredLessonPlanSchema>;
+export type PrimaryLessonPlan = z.infer<typeof primaryPlanSchema>;
+export type FiveELessonPlan = z.infer<typeof fiveEPlanSchema>;
+/**
+ * The primary-format plan (Hook / I Do / We Do / You Do). Kept under its
+ * original name so primary-only code is unchanged; code that handles both
+ * formats takes {@link LessonPlan}.
+ */
+export type StructuredLessonPlan = PrimaryLessonPlan;
+
+/** Narrow a plan to the 5E format. */
+export function isFiveEPlan(plan: LessonPlan): plan is FiveELessonPlan {
+  return "engage" in plan.teaching_sequence;
+}
+
+/**
+ * A single primary teaching stage (introduction_hook | i_do | we_do | you_do) —
+ * the union of the Surface and Deep variants, so `depth` is `"Surface" | "Deep"`.
  */
 export type TeachingStage =
-  StructuredLessonPlan["teaching_sequence"][keyof StructuredLessonPlan["teaching_sequence"]];
+  PrimaryLessonPlan["teaching_sequence"][keyof PrimaryLessonPlan["teaching_sequence"]];
+
+/** One phase of a 5E plan. */
+export type FiveEStage = FiveELessonPlan["teaching_sequence"]["engage"];
 
 /** Ordered teaching-stage keys + display labels (used by validate + renderer). */
 export const TEACHING_STAGES = [
@@ -143,3 +225,55 @@ export const TEACHING_STAGES = [
   { key: "we_do", label: "We Do" },
   { key: "you_do", label: "You Do" },
 ] as const;
+
+/** The 5E phases in order, with display labels. */
+export const FIVE_E_STAGES = [
+  { key: "engage", label: "Engage" },
+  { key: "explore", label: "Explore" },
+  { key: "explain", label: "Explain" },
+  { key: "elaborate", label: "Elaborate" },
+  { key: "evaluate", label: "Evaluate" },
+] as const;
+
+/**
+ * A plan's teaching stages in one shape, whatever its format — so renderers,
+ * validators and the slide fallback iterate once instead of branching.
+ * `studentActivity` and `minutes` exist only for 5E; `depth` only for primary.
+ */
+export interface StageView {
+  key: string;
+  label: string;
+  depth: "Surface" | "Deep" | null;
+  text: string;
+  studentActivity: string | null;
+  minutes: number | null;
+  sentenceFrame: string;
+  checkpoint: string;
+}
+
+export function planStages(plan: LessonPlan): StageView[] {
+  if (isFiveEPlan(plan)) {
+    const ts = plan.teaching_sequence;
+    return FIVE_E_STAGES.map(({ key, label }) => ({
+      key,
+      label,
+      depth: null,
+      text: ts[key].text,
+      studentActivity: ts[key].student_activity,
+      minutes: ts[key].minutes,
+      sentenceFrame: ts[key].sentence_frame,
+      checkpoint: ts[key].checkpoint,
+    }));
+  }
+  const ts = plan.teaching_sequence;
+  return TEACHING_STAGES.map(({ key, label }) => ({
+    key,
+    label,
+    depth: ts[key].depth,
+    text: ts[key].text,
+    studentActivity: null,
+    minutes: null,
+    sentenceFrame: ts[key].sentence_frame,
+    checkpoint: ts[key].checkpoint,
+  }));
+}

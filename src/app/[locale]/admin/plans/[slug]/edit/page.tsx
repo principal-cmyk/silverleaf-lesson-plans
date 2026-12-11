@@ -73,7 +73,7 @@ export default async function EditPlanPage({
   const objectives = plan.objectives ?? [];
 
   // AI Studio v2 contract (see src/app/[locale]/plans/[slug]/page.tsx): when
-  // content_json holds a valid StructuredLessonPlan, teachers see the branded
+  // content_json holds a valid LessonPlan, teachers see the branded
   // document rendered from it — NOT content_markdown. Editing the markdown
   // here would silently change nothing, so the field is read-only for those
   // plans and excluded from the save below.

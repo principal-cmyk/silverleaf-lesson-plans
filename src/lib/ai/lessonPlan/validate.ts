@@ -15,8 +15,8 @@
  * Pure module (no `server-only`, no DB, no network).
  */
 import {
-  TEACHING_STAGES,
-  type StructuredLessonPlan,
+  planStages,
+  type LessonPlan,
   structuredLessonPlanSchema,
 } from "./structuredSchema";
 
@@ -37,7 +37,7 @@ function norm(s: string): string {
  * @returns An empty array if the plan passes all guards; otherwise a list of
  *   human-readable issue strings (one per failing guard).
  */
-export function validateLessonPlan(plan: StructuredLessonPlan): string[] {
+export function validateLessonPlan(plan: LessonPlan): string[] {
   const issues: string[] = [];
 
   // (a) Structural schema — surface Zod issues and bail early (downstream
@@ -51,7 +51,7 @@ export function validateLessonPlan(plan: StructuredLessonPlan): string[] {
     return issues;
   }
 
-  const { success_criteria, knows, shows, teaching_sequence, teacher_reflection, assessment_method } = plan;
+  const { success_criteria, knows, shows, teacher_reflection, assessment_method } = plan;
 
   // (b) Voice: success_criteria is the TEACHER's "Students can", never "I can".
   if (success_criteria.some((x) => norm(x).startsWith("i can"))) {
@@ -78,10 +78,10 @@ export function validateLessonPlan(plan: StructuredLessonPlan): string[] {
   }
 
   // (e) Distributed checkpoints: every stage must have a non-empty checkpoint.
-  for (const { key: stageKey } of TEACHING_STAGES) {
-    if (!teaching_sequence[stageKey].checkpoint.trim()) {
+  for (const stage of planStages(plan)) {
+    if (!stage.checkpoint.trim()) {
       issues.push(
-        `checkpoint empty in ${stageKey}: the assessment questions must be ` +
+        `checkpoint empty in ${stage.key}: the assessment questions must be ` +
           "distributed one-per-stage, not left blank.",
       );
     }

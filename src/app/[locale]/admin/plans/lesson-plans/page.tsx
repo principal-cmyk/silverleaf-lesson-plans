@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 import { lessonPlans } from "@/lib/db/schema";
 import {
   structuredLessonPlanSchema,
-  type StructuredLessonPlan,
+  type LessonPlan,
 } from "@/lib/ai/lessonPlan/structuredSchema";
 import { resolveBatchIds } from "@/lib/admin/batchSelection";
 import BatchAutoRun from "@/components/admin/BatchAutoRun";
@@ -66,7 +66,7 @@ export default async function LessonPlansPdfPage({
             asc(lessonPlans.lesson),
           );
 
-  const plans: Array<{ id: string; filename: string; title: string; subject: string; plan: StructuredLessonPlan }> = [];
+  const plans: Array<{ id: string; filename: string; title: string; subject: string; plan: LessonPlan }> = [];
   const skipped: string[] = [];
   for (const row of rows) {
     const structured = structuredLessonPlanSchema.safeParse(row.contentJson);
